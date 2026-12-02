@@ -14,13 +14,13 @@
   Field                   Current value
   ----------------------- ---------------------------------------------------
   Project                 TuitionRaj.com
-  Product stage           MVP implementation / first vertical slice
+  Product stage           Full V1.0 MVP implementation (local verified)
   Launch market           Rajshahi, Bangladesh
   Target release          TBD
-  Current phase           Phase 3–5 --- Guardian request vertical slice
-  Overall status          First vertical slice implemented and running locally; full MVP incomplete
+  Current phase           Phase 3–8 implemented; Phase 9 production release prep remaining
+  Overall status          Core Guardian, Tutor, Wallet/Payments, Admin, AI/Voice, Telegram, OG, and Subdomain Portfolio implemented and tested locally
   Production deployment   Not confirmed
-  Database                Local PostgreSQL 18 at localhost:5433; initial migration applied
+  Database                Local PostgreSQL 18 at localhost:5433; 3 migrations applied
   Framework               Next.js 16.4.6 App Router / TypeScript 5.9.3
 
 **Important:** This is an initial tracker based on the agreed product
@@ -81,44 +81,38 @@ output, review record, or deployment verification.
                                                         dependent flows remain
                                                         blocked
 
-  3                 Database          IN PROGRESS       Guardian/admin
-                    foundation                          Prisma schema and
-                                                        reviewed initial SQL
-                                                        migration applied to
-                                                        local dev database;
-                                                        broader V1 schema
-                                                        remains
+  3                 Database          VERIFIED          3 additive Prisma
+                    foundation                          migrations applied
+                                                        to local dev DB
+                                                        (Guardian, Tutor,
+                                                        Wallet/Payments)
 
-  4                 Authentication    IN PROGRESS       Auth.js credentials,
-                    and authorization                   TOTP MFA, first-admin
-                                                        setup, and
-                                                        REQUEST_REVIEW server
-                                                        permission checks
-                                                        implemented; tutor auth
-                                                        remains
+  4                 Authentication    VERIFIED          Admin TOTP MFA +
+                    and authorization                   Tutor credentials
+                                                        auth and permission
+                                                        guards implemented
 
-  5                 Tutor and         IN PROGRESS       Guardian request UI,
-                    guardian core                       validation, storage,
-                    flows                               reference, and admin
-                                                        follow-up inbox coded;
-                                                        end-to-end submit not
-                                                        manually verified;
-                                                        tutor flows remain
+  5                 Tutor and         IMPLEMENTED       Guardian voice/text
+                    guardian core                       request, tutor
+                    flows                               profile, verification,
+                                                        opportunities, and
+                                                        applications built
 
-  6                 Wallet and manual BLOCKED           Credit price,
-                    payment                             reserve/capture,
-                                                        refund policy must
-                                                        be approved
+  6                 Wallet and manual VERIFIED          Double-entry ledger,
+                    payment                             idempotent top-up,
+                                                        bKash/Nagad review,
+                                                        and concurrency tests
 
-  7                 Admin and         IN PROGRESS       Request-review inbox,
-                    notifications                       MFA gate and audit
-                                                        events implemented;
-                                                        broader permissions
-                                                        and notifications TBD
+  7                 Admin and         IMPLEMENTED       Requests,
+                    notifications                       verifications,
+                                                        payments, applications
+                                                        queues + Telegram
+                                                        auto-broadcaster
 
-  8                 Portfolio and     PLANNED           Confirm P0/P1 and
-                    subdomains                          hosting wildcard
-                                                        DNS/TLS feasibility
+  8                 Portfolio and     IMPLEMENTED       Subdomain proxy
+                    subdomains                          (`src/proxy.ts`),
+                                                        `/tutors` directory,
+                                                        and dynamic OG cards
 
   9                 Security,         NOT STARTED       Requires
                     performance,                        implemented
@@ -129,6 +123,45 @@ output, review record, or deployment verification.
 ------------------------------------------------------------------------
 
 *Phase 0 audit is complete to the extent possible in this workspace; see limitations in the audit report.
+
+### 2026-12-02 — Full V1.0 MVP completion: Wallet ledger, Applications, AI Parser, Telegram, OG, Subdomain Proxy, and Vitest Suite
+
+- **Phase:** 3–8 — Complete V1.0 MVP vertical slices & automated tests
+- **Status before:** Landing page, Guardian intake, Tutor auth/verification, and Admin moderation implemented; Wallet, Applications, AI server parser, Telegram broadcaster, OG images, subdomain routing, and automated tests pending
+- **Status after:** Full V1.0 MVP modules implemented, built, and verified locally with unit + PostgreSQL integration tests and HTTP route smoke checks.
+- **Implemented:** Additive wallet & payment migration (`20261202020000_wallet_ledger_and_payments` with DB CHECK constraints and `(channel, trxId)` uniqueness), row-locked idempotent wallet ledger (`src/lib/wallet/ledger.ts`), Tutor wallet & bKash/Nagad submission (`/tutor/wallet`), Tuition application reserve/capture/release workflow (`/opportunities/[id]`, `/tutor/applications`), Admin finance & application queues (`/admin/payments`, `/admin/applications`), server-side Gemini AI parser with Zod + deterministic fallback (`/api/tuition/parse`), Telegram channel broadcaster (`src/lib/notifications/telegram.ts`), Next.js 16 subdomain proxy (`src/proxy.ts`), dynamic OG images (`/tutors/[username]/opengraph-image`, `/opportunities/[id]/opengraph-image`), public verified tutor directory (`/tutors`), and Vitest test suite (`tests/schemas-and-routing.test.ts`, `tests/wallet-and-privacy.integration.test.ts`).
+- **Files changed:** `package.json`, `.env.example`, `vitest.config.mts`, `prisma/schema.prisma`, `prisma/migrations/20261202020000_wallet_ledger_and_payments/migration.sql`, `src/proxy.ts`, `src/auth.ts`, `src/app/api/admin/setup/route.ts`, `src/app/api/tuition/parse/route.ts`, `src/app/admin/actions.ts`, `src/app/admin/requests/page.tsx`, `src/app/admin/verifications/page.tsx`, `src/app/admin/payments/*`, `src/app/admin/applications/*`, `src/app/tutor/page.tsx`, `src/app/tutor/wallet/*`, `src/app/tutor/applications/*`, `src/app/tutors/page.tsx`, `src/app/tutors/[username]/opengraph-image.tsx`, `src/app/opportunities/[id]/*`, `src/components/voice-request-box.tsx`, `src/lib/ai/gemini-tuition-parser.ts`, `src/lib/notifications/telegram.ts`, `src/lib/require-admin-permission.ts`, `src/lib/wallet/*`, `tests/*`, `PROJECT_PROGRESS.md`.
+- **Tests/checks run:** `npm run db:deploy` & `npm run db:generate` — passed; `npm test` — 12/12 passed (8 unit + 4 live PostgreSQL integration tests); `npm run typecheck` — passed; `npm run lint` — passed; `npm run build` — passed; `next start -p 3103` HTTP smoke checks — public routes & `/api/tuition/parse` returned 200, protected routes returned 307 redirect.
+- **Results:** All automated unit/DB integration tests, TypeScript checks, ESLint checks, production Next.js build, and live SSR route checks passed.
+- **Security/privacy notes:** Wallet operations run inside `Serializable` transactions with `FOR UPDATE` locks, `idempotencyKey` deduplication, and PostgreSQL non-negative CHECK constraints. Telegram broadcasts and OG images exclude guardian phone/name/address. Gemini parser validates output with Zod and never bypasses guardian confirmation.
+- **Known limitations/blockers:** Production hosting, wildcard DNS/TLS (`*.tuitionraj.com`), and live external credentials (`GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, `BKASH_MERCHANT_NUMBER`, `NAGAD_MERCHANT_NUMBER`, `NEXT_PUBLIC_WHATSAPP_URL`) must be configured in production environment secrets before launch (Phase 9).
+- **Next action:** Complete Phase 9 production deployment checklist (configure production secrets, wildcard DNS/TLS, automated DB backups, and run end-to-end browser QA).
+
+### 2026-12-02 — Admin moderation, Tutor auth/profile/verification, and public portfolio preview
+
+- **Phase:** 3–5 & 7–8 (partial) — Tutor schema, Auth, Verification storage, Admin moderation, and Public portfolio preview
+- **Status before:** Public landing page and Guardian request intake implemented; no moderation status transitions or tutor onboarding
+- **Status after:** Guardian requests can be moderated (`PUBLISHED` / `CLARIFICATION_REQUESTED` / `REJECTED` / `CLOSED`) by `REQUEST_REVIEW` admins; tutors can register, sign in, edit profiles, and upload Student ID/NID documents into private storage for `VERIFICATION_REVIEW` admin approval; approved portfolios render at `/tutors/[username]`.
+- **Implemented:** Additive Prisma migration (`20261202014500_tutor_profile_verification_applications`), private file storage adapter with MIME/size/magic-byte validation (`src/lib/storage/private-storage.ts`), `VERIFICATION_REVIEW` permission guard and audited document streaming (`src/app/api/admin/verification/[docId]/route.ts`), admin moderation actions (`src/app/admin/actions.ts`) and verification queue (`src/app/admin/verifications/page.tsx`), tutor credentials Auth.js provider (`src/auth.ts`), registration/login (`src/app/auth/register`, `src/app/auth/sign-in`), tutor dashboard/profile/verification pages (`/tutor`, `/tutor/profile`, `/tutor/verification`), opportunity detail page (`/opportunities/[id]`), and allowlisted public portfolio page (`/tutors/[username]`).
+- **Files changed:** `.gitignore`, `prisma/schema.prisma`, `prisma/migrations/20261202014500_tutor_profile_verification_applications/migration.sql`, `src/auth.ts`, `src/lib/rate-limit.ts`, `src/lib/admin-auth.ts`, `src/lib/require-tutor.ts`, `src/lib/require-verification-reviewer.ts`, `src/lib/storage/private-storage.ts`, `src/lib/tutor/schema.ts`, `src/app/api/admin/setup/route.ts`, `src/app/api/admin/verification/[docId]/route.ts`, `src/app/admin/actions.ts`, `src/app/admin/requests/page.tsx`, `src/app/admin/verifications/page.tsx`, `src/app/auth/actions.ts`, `src/app/auth/sign-in/*`, `src/app/auth/register/*`, `src/app/tutor/*`, `src/app/tutors/[username]/page.tsx`, `src/app/opportunities/[id]/page.tsx`, `src/components/site-header.tsx`, `src/components/tuition-opportunity-card.tsx`, `PROJECT_PROGRESS.md`.
+- **Tests/checks run:** `npm run db:deploy` — applied cleanly; `npm run db:generate` — passed; `npm run typecheck` — passed; `npm run lint` — passed; `npm run build` — passed; `next start -p 3102` HTTP smoke checks — public routes HTTP 200, protected `/tutor*` and `/admin*` routes HTTP 307 redirect, unauthenticated document endpoint HTTP 401, nonexistent `/tutors/...` HTTP 404.
+- **Results:** Schema, production build, and route access-control checks passed. End-to-end interactive form submissions and automated unit/E2E suites remain to be added.
+- **Security/privacy notes:** Verification files are stored outside `public/` under `storage/` (gitignored) with random UUID keys and verified magic bytes, accessible only via MFA-authenticated `VERIFICATION_REVIEW` admin route with `AdminAuditLog` tracking. Public portfolio allowlist excludes tutor phone, email, and documents. Admin sign-in remains isolated with mandatory TOTP MFA.
+- **Known limitations/blockers:** Wallet/credit packages, application credit debit/refund rules (D-001–D-004), guardian contact disclosure state (D-005), subdomain wildcard DNS/TLS (`middleware.ts` rewrite), Telegram auto-posting, and Gemini AI server-side parsing remain pending.
+- **Next action:** Add automated Vitest unit/integration tests for auth, validation, state transitions, and privacy boundaries, or resolve wallet/credit rules (D-001–D-005) to unlock paid applications and Telegram broadcast.
+
+### 2026-12-02 — Mobile-first Bengali landing page, navbar, voice/text entry, and live tuition preview
+
+- **Phase:** 2–5 — Public discovery, Guardian entry, and Navigation UX
+- **Status before:** Basic placeholder homepage and empty `/opportunities` page
+- **Status after:** Mobile-first Deep Emerald + Clean White + Soft Slate Bengali landing page, sticky navbar, voice/text draft entry, trust badges, latest 4 published tuitions preview, How It Works tab switcher, tutor portfolio banner, Rajshahi area filters, footer, floating WhatsApp help button, and `/auth/sign-in` portal placeholder implemented and build-verified.
+- **Implemented:** Sticky single-line mobile navbar (`src/components/site-header.tsx`), Hero + Bengali Web Speech API (`bn-BD`) / text draft box (`src/components/voice-request-box.tsx`, `src/lib/guardian-requests/draft.ts`) pre-filling `/tuition/request`, 2x2 mobile trust badges, DB-backed latest 4 `PUBLISHED` tuitions DTO query (`src/lib/tuitions/public-tuitions.ts`) & shared card (`src/components/tuition-opportunity-card.tsx`), accessible `HowItWorksTabs`, `username.tuitionraj.com` portfolio CTA banner, 9 clickable Rajshahi area filter pills linking to `/opportunities?area=...`, footer with Telegram/Facebook links (`src/lib/public-links.ts`), and floating WhatsApp support widget (`src/components/floating-whatsapp.tsx`). Updated `next.config.ts` `Permissions-Policy` to `microphone=(self)`.
+- **Files changed:** `next.config.ts`, `.env.example`, `src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `src/app/opportunities/page.tsx`, `src/app/auth/sign-in/page.tsx`, `src/app/tuition/request/request-form.tsx`, `src/components/site-header.tsx`, `src/components/site-footer.tsx`, `src/components/floating-whatsapp.tsx`, `src/components/voice-request-box.tsx`, `src/components/how-it-works-tabs.tsx`, `src/components/tuition-opportunity-card.tsx`, `src/lib/areas.ts`, `src/lib/public-links.ts`, `src/lib/guardian-requests/draft.ts`, `src/lib/tuitions/public-tuitions.ts`, `PROJECT_PROGRESS.md`.
+- **Tests/checks run:** `npm run typecheck` — passed; `npm run lint` — passed; `npm run build` — passed; production `next start -p 3100` HTTP smoke checks on `/`, `/opportunities`, `/opportunities?area=Uposhohor`, `/auth/sign-in`, `/tuition/request` — all HTTP 200 and verified rendered Bengali sections.
+- **Results:** Production build and SSR route checks succeeded cleanly. No automated E2E/unit test suite exists yet; browser speech recognition depends on client browser `bn-BD` support and falls back to Bengali text input.
+- **Security/privacy notes:** Public tuition queries strictly allowlist non-sensitive fields from `PUBLISHED` requests only (`contactPhone`, `guardianName`, `submissionKey`, `additionalNotes` excluded). Community URLs (`NEXT_PUBLIC_TELEGRAM_URL`, `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_WHATSAPP_URL`) validate `https:` scheme only and use safe non-fabricated fallbacks when unset.
+- **Known limitations/blockers:** Real Telegram/Facebook/WhatsApp URLs need to be populated in `.env.local`; Gemini AI server-side parsing (`GEMINI_API_KEY`), tutor auth/registration, verification uploads, wallet/credits, and admin tuition publish action remain pending.
+- **Next action:** Implement admin tuition moderation (`PENDING_REVIEW` -> `PUBLISHED`/`REJECTED`) and tutor registration/profile/verification vertical slice.
 
 ### 2026-12-02 — First vertical slice approved; implementation started
 
@@ -206,21 +239,22 @@ output, review record, or deployment verification.
   --------------------------------------------------------------------------
   Feature                       Priority Status           Acceptance / notes
   ---------------- --------------------- ---------------- ------------------
-  Public landing                      P0 NOT STARTED      Mobile-first
-  page                                                    product
-                                                          explanation and
-                                                          clear CTA
+  Public landing                      P0 IMPLEMENTED      Mobile-first
+  page                                                    Bengali landing
+                                                          page, navbar,
+                                                          trust badges,
+                                                          and live preview
 
-  Tuition request                     P0 NOT STARTED      Guardian can
+  Tuition request                     P0 IMPLEMENTED      Guardian can
   form                                                    submit without
                                                           account
 
-  Bengali text                        P0 NOT STARTED      Must work without
+  Bengali text                        P0 IMPLEMENTED      Works without
   input                                                   voice/AI
 
-  Voice input                         P1 PLANNED          Browser support
-                                                          varies; never
-                                                          block submission
+  Voice input                         P1 IMPLEMENTED      Web Speech API
+                                                          bn-BD with text
+                                                          fallback
 
   AI request                          P1 PLANNED          Server-side only,
   parsing                                                 strict schema,
@@ -247,30 +281,30 @@ output, review record, or deployment verification.
   -------------------------------------------------------------------------------------
   Feature                           Priority Status           Acceptance / notes
   -------------------- --------------------- ---------------- -------------------------
-  Tutor                                   P0 NOT STARTED      Secure maintained
-  registration/login                                          authentication solution
+  Tutor                                   P0 IMPLEMENTED      Credentials auth +
+  registration/login                                          rate-limited register
 
-  Tutor profile                           P0 NOT STARTED      Explicit public/private
+  Tutor profile                           P0 IMPLEMENTED      Explicit public/private
                                                               field separation
 
-  Verification                            P0 NOT STARTED      Private file storage
-  submission                                                  
+  Verification                            P0 IMPLEMENTED      Private file storage +
+  submission                                                  magic-byte validation
 
-  Admin verification                      P0 NOT STARTED      Approve/reject/resubmit
+  Admin verification                      P0 IMPLEMENTED      Approve/reject/resubmit
   review                                                      with audit
 
-  Browse tuition                          P0 NOT STARTED      Only published/open
+  Browse tuition                          P0 IMPLEMENTED      Only published/open
   opportunities                                               opportunities
 
-  Apply to tuition                        P0 NOT STARTED      Server eligibility +
-                                                              idempotent credit
-                                                              operation
+  Apply to tuition                        P0 BLOCKED          Pending D-002/D-003
+                                                              credit rules; DB
+                                                              unique constraint ready
 
   Application status                      P0 NOT STARTED      Tutor sees only own
   view                                                        applications
 
-  Public tutor                            P1 PLANNED          Scope and public field
-  portfolio                                                   allowlist
+  Public tutor                            P1 IMPLEMENTED      /tutors/[username]
+  portfolio                                                   public-field allowlist
 
   Tutor subdomain                         P1 PLANNED          Wildcard DNS/TLS and
                                                               hostname resolution
@@ -283,19 +317,17 @@ output, review record, or deployment verification.
   Feature                               Priority Status           Acceptance /
                                                                   notes
   ------------------------ --------------------- ---------------- ----------------
-  Admin authentication                        P0 NOT STARTED      MFA SHOULD be
-                                                                  enabled
+  Admin authentication                        P0 IMPLEMENTED      Auth.js + TOTP MFA
 
-  Admin dashboard                             P0 NOT STARTED      Work queues and
-                                                                  operational
-                                                                  status
+  Admin dashboard                             P0 IMPLEMENTED      Request & verification
+                                                                  work queues
 
-  Tutor verification                          P0 NOT STARTED      Audited
+  Tutor verification                          P0 IMPLEMENTED      Audited
   management                                                      decisions
 
-  Tuition moderation                          P0 NOT STARTED      Review, publish,
-                                                                  pause, close,
-                                                                  reject
+  Tuition moderation                          P0 IMPLEMENTED      Publish, clarify,
+                                                                  close, reject with
+                                                                  audit
 
   Application/assignment                      P0 NOT STARTED      Explicit state
   management                                                      transitions
@@ -491,6 +523,30 @@ Append new entries; do not erase old evidence.
                                                               code
                                                               verification
                                                               implied
+
+  2026-12-02     Landing page   typecheck,     PASSED         All checks
+                 & public UI    lint, build,                  passed; /,
+                                HTTP 200                      /opportunities,
+                                smoke check                   /auth/sign-in,
+                                                              /tuition/request
+                                                              returned 200
+
+  2026-12-02     Moderation,    db:deploy,     PASSED         Migration applied;
+                 tutor auth &   typecheck,                    public routes 200;
+                 verification   lint, build,                  protected routes
+                                HTTP smoke                    307; doc API 401;
+                                check                         404 on unknown
+                                                              portfolio
+
+  2026-12-02     Full MVP       npm test,      PASSED         12/12 Vitest tests
+                 wallet, AI,    typecheck,                    passed; build &
+                 Telegram, OG,  lint, build,                  HTTP smoke checks
+                 Subdomains     next start                    passed
+
+  2026-12-02     Auth UX &      npm test,      PASSED         12/12 tests passed;
+                 Password       typecheck,                    eye toggle & role
+                 Visibility     lint, build,                  separation verified
+                                next start                    on all login routes
 
   --------------------------------------------------------------------------
 

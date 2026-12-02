@@ -2,38 +2,65 @@
 
 :root {
   color-scheme: light;
-  --green: #145a46;
-  --forest: #0d3b32;
-  --teal: #167d8d;
-  --canvas: #fafaf7;
+  --green: #065f46;
+  --forest: #064e3b;
+  --teal: #0f766e;
+  --canvas: #f8fafc;
   --surface: #ffffff;
-  --ink: #202a27;
-  --muted: #64716c;
-  --line: #e4e9e5;
-  --success: #237a52;
-  --danger: #b83b3b;
-  --shadow: 0 12px 36px rgb(13 59 50 / 7%);
+  --ink: #0f172a;
+  --muted: #475569;
+  --line: #e2e8f0;
+  --success: #047857;
+  --danger: #b91c1c;
+  --shadow: 0 12px 36px rgb(6 78 59 / 8%);
 }
 
-* { box-sizing: border-box; }
+@layer base {
+  * { box-sizing: border-box; }
 
-html { background: var(--canvas); scroll-behavior: smooth; }
+  html { background: var(--canvas); scroll-behavior: smooth; }
 
-body {
-  margin: 0;
-  color: var(--ink);
-  background: var(--canvas);
-  font-family: var(--font-bengali), "Noto Sans Bengali", "Nirmala UI", sans-serif;
-  font-size: 16px;
-  line-height: 1.65;
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--canvas);
+    font-family: var(--font-bengali), var(--font-bengali-fallback), "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  button, input, select, textarea { font: inherit; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; text-decoration: none; }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 3px solid rgb(6 95 70 / 40%);
+    outline-offset: 2px;
+  }
 }
 
-button, input, select, textarea { font: inherit; }
-button, a { -webkit-tap-highlight-color: transparent; }
-a { color: inherit; text-decoration: none; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid rgb(22 125 141 / 45%);
-  outline-offset: 2px;
+@keyframes mic-ring-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+.mic-pulse-ring {
+  animation: mic-ring-pulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mic-pulse-ring {
+    animation: none;
+  }
 }
 
 .container { width: min(1120px, calc(100% - 32px)); margin-inline: auto; }
@@ -100,6 +127,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .field label, .field-label { display: block; margin: 0 0 7px; color: var(--ink); font-size: 15px; font-weight: 700; }
 .optional { color: var(--muted); font-size: 13px; font-weight: 500; }
 .control { display: block; width: 100%; min-height: 48px; border: 1px solid #d7dfda; border-radius: 11px; padding: 10px 12px; background: #fff; color: var(--ink); }
+.control-password { padding-right: 46px; }
 textarea.control { min-height: 100px; resize: vertical; }
 .help-text { margin: 5px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .checkbox-grid { display: flex; flex-wrap: wrap; gap: 8px; }

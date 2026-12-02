@@ -134,7 +134,14 @@ export async function POST(request: Request) {
           mfaSecretEncrypted: challenge.mfaSecretEncrypted,
           mfaEnabled: true,
           lastMfaCounter: counter,
-          permissions: { create: { permission: "REQUEST_REVIEW" } },
+          permissions: {
+            create: [
+              { permission: "REQUEST_REVIEW" },
+              { permission: "VERIFICATION_REVIEW" },
+              { permission: "FINANCE_REVIEW" },
+              { permission: "APPLICATION_REVIEW" },
+            ],
+          },
         },
         select: { id: true },
       });

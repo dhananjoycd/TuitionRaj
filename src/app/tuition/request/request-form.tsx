@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, CircleCheck } from "lucide-react";
 import { submitGuardianRequest, type GuardianRequestActionState } from "@/app/actions/guardian-request";
 import { rajshahiAreaLabels, rajshahiAreas } from "@/lib/areas";
+import { GUARDIAN_DRAFT_STORAGE_KEY, type GuardianDraftPayload } from "@/lib/guardian-requests/draft";
 
 const initialState: GuardianRequestActionState = { status: "idle" };
 const weekDays = ["শনিবার", "রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার"];
@@ -29,6 +30,29 @@ export function GuardianRequestForm() {
   const [subjectsText, setSubjectsText] = useState("");
   const [scheduleDays, setScheduleDays] = useState<string[]>([]);
   const [area, setArea] = useState("");
+  const [classLevel, setClassLevel] = useState("");
+  const [budgetRange, setBudgetRange] = useState("");
+  const [additionalNotes, setAdditionalNotes] = useState("");
+  const [draftLoaded, setDraftLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = window.sessionStorage.getItem(GUARDIAN_DRAFT_STORAGE_KEY);
+      if (!stored) return;
+      const parsed = JSON.parse(stored) as Partial<GuardianDraftPayload>;
+      window.sessionStorage.removeItem(GUARDIAN_DRAFT_STORAGE_KEY);
+      queueMicrotask(() => {
+        if (parsed.rawText) setAdditionalNotes(parsed.rawText);
+        if (parsed.suggestedArea) setArea(parsed.suggestedArea);
+        if (parsed.suggestedClassLevel) setClassLevel(parsed.suggestedClassLevel);
+        if (parsed.suggestedSubjects) setSubjectsText(parsed.suggestedSubjects);
+        if (parsed.suggestedBudget) setBudgetRange(parsed.suggestedBudget);
+        setDraftLoaded(true);
+      });
+    } catch {
+      // Ignore malformed draft storage.
+    }
+  }, []);
   const subjects = useMemo(
     () => subjectsText.split(/[\n,،]/).map((subject) => subject.trim()).filter(Boolean),
     [subjectsText],
@@ -60,6 +84,12 @@ export function GuardianRequestForm() {
       </div>
       <h1 className="form-title" id="request-title">{review ? "তথ্যগুলো একবার দেখে নিন" : "আপনার টিউশনের প্রয়োজন জানান"}</h1>
       <p className="form-subtitle">{review ? "ভুল থাকলে আগের ধাপে ফিরে সংশোধন করুন।" : "প্রয়োজনীয় তথ্য দিন। ফোন নম্বরটি অ্যাডমিনের সঙ্গে যোগাযোগের জন্য লাগবে।"}</p>
+
+      {draftLoaded && !review && (
+        <div className="alert alert-success" role="status">
+          হোমপেজে দেওয়া আপনার বিবরণ নিচে যোগ করা হয়েছে। অনুগ্রহ করে মোবাইল নম্বর, দিন ও অন্যান্য তথ্য যাচাই করে নিন।
+        </div>
+      )}
 
       {state.status === "error" && (
         <div className="alert alert-error" role="alert">
@@ -124,7 +154,7 @@ export function GuardianRequestForm() {
             </div>
             <div className="field">
               <label htmlFor="classLevel">শ্রেণি বা শিক্ষার স্তর <span aria-hidden="true">*</span></label>
-              <select className="control" id="classLevel" name="classLevel" required defaultValue={formValue("classLevel")}>
+              <select className="control" id="classLevel" name="classLevel" required value={classLevel} onChange={(event) => setClassLevel(event.target.value)}>
                 <option value="" disabled>বেছে নিন</option>
                 {classOptions.map((item) => <option key={item}>{item}</option>)}
               </select>
@@ -162,11 +192,11 @@ export function GuardianRequestForm() {
             </div>
             <div className="field">
               <label htmlFor="budgetRange">মাসিক বাজেট <span className="optional">(ঐচ্ছিক)</span></label>
-              <input className="control" id="budgetRange" name="budgetRange" maxLength={80} defaultValue={formValue("budgetRange")} placeholder="যেমন: আলোচনা সাপেক্ষে" />
+              <input className="control" id="budgetRange" name="budgetRange" maxLength={80} value={budgetRange} onChange={(event) => setBudgetRange(event.target.value)} placeholder="যেমন: আলোচনা সাপেক্ষে" />
             </div>
             <div className="field field-full">
               <label htmlFor="additionalNotes">অতিরিক্ত তথ্য <span className="optional">(ঐচ্ছিক)</span></label>
-              <textarea className="control" id="additionalNotes" name="additionalNotes" maxLength={1000} defaultValue={formValue("additionalNotes")} placeholder="টিউটর খোঁজার জন্য প্রয়োজনীয় অন্য কোনো তথ্য থাকলে লিখুন" />
+              <textarea className="control" id="additionalNotes" name="additionalNotes" maxLength={1000} value={additionalNotes} onChange={(event) => setAdditionalNotes(event.target.value)} placeholder="টিউটর খোঁজার জন্য প্রয়োজনীয় অন্য কোনো তথ্য থাকলে লিখুন" />
             </div>
           </div>
           <div className="form-actions">

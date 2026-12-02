@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { PasswordInput } from "@/components/password-input";
 
 type SetupResponse = { message?: string; challengeToken?: string; secret?: string; qrDataUrl?: string; success?: boolean };
 type ActiveChallenge = { challengeToken: string; secret: string; qrDataUrl: string };
@@ -95,7 +96,15 @@ export function AdminSetupForm() {
       <div className="field-grid">
         <div className="field field-full">
           <label htmlFor="setupToken">একবারের সেটআপ সংকেত</label>
-          <input className="control" id="setupToken" type="password" autoComplete="off" required minLength={12} value={setupToken} onChange={(event) => setSetupToken(event.target.value)} />
+          <PasswordInput
+            id="setupToken"
+            autoComplete="off"
+            required
+            minLength={12}
+            value={setupToken}
+            onChange={(event) => setSetupToken(event.target.value)}
+            inputClassName="control control-password"
+          />
         </div>
         <div className="field field-full">
           <label htmlFor="email">অ্যাডমিনের ইমেইল</label>
@@ -103,7 +112,16 @@ export function AdminSetupForm() {
         </div>
         <div className="field field-full">
           <label htmlFor="password">পাসওয়ার্ড</label>
-          <input className="control" id="password" type="password" autoComplete="new-password" required minLength={12} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} />
+          <PasswordInput
+            id="password"
+            autoComplete="new-password"
+            required
+            minLength={12}
+            maxLength={128}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            inputClassName="control control-password"
+          />
           <p className="help-text">কমপক্ষে ১২ অক্ষর। কোনো পূর্বনির্ধারিত পাসওয়ার্ড নেই।</p>
         </div>
       </div>

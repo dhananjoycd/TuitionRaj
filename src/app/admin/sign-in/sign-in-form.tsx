@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { adminSignIn, type AdminSignInState } from "./actions";
+import { PasswordInput } from "@/components/password-input";
 
 const initialState: AdminSignInState = {};
 
@@ -16,7 +17,14 @@ export function AdminSignInForm() {
         </div>
         <div className="field field-full">
           <label htmlFor="password">পাসওয়ার্ড</label>
-          <input className="control" id="password" name="password" type="password" autoComplete="current-password" required maxLength={128} />
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            required
+            maxLength={128}
+            inputClassName="control control-password"
+          />
         </div>
         <div className="field field-full">
           <label htmlFor="token">প্রমাণীকরণ অ্যাপের ৬ অঙ্কের কোড</label>

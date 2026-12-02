@@ -1,7 +1,7 @@
 "use server";
 
 import { AuthError } from "next-auth";
-import { signIn } from "@/auth";
+import { signIn, signOut } from "@/auth";
 
 export type AdminSignInState = { error?: string };
 
@@ -18,4 +18,8 @@ export async function adminSignIn(_previous: AdminSignInState, formData: FormDat
     if (error instanceof AuthError) return { error: "তথ্যগুলো সঠিক নয় বা প্রবেশের অনুমতি নেই।" };
     throw error;
   }
+}
+
+export async function signOutCurrentUserToAdminLogin() {
+  await signOut({ redirectTo: "/admin/sign-in" });
 }
