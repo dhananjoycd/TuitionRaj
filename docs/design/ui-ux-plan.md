@@ -78,6 +78,44 @@ These are proposed design tokens. Contrast should be checked when translated int
 8. **FAQ and support:** Common questions for guardians and tutors, plus a route to support.
 9. **Footer:** Contact, policies, and essential navigation.
 
+## Core user flows and screen map
+
+This is a planning map based on approved product scope. It does not decide the open policies listed below.
+
+### Guardian: submit a tuition request without an account
+
+1. **Home** → choose “টিউশন খুঁজুন”.
+2. **Request form** → enter tuition needs in Bengali. If voice or AI assistance is later enabled, offer it as an optional input method with a normal text/manual path.
+3. **Review details** → show a structured summary for the guardian to correct and explicitly confirm. Collect only information needed to process the request.
+4. **Submit state** → show a clear loading state, recoverable error state, and prevent accidental duplicate submission while a request is processing.
+5. **Confirmation** → show a safe confirmation/reference and the next step. Do not expose private request details in a public URL or confirmation surface.
+6. **Support** → provide a support route for correction or cancellation requests. Self-service edit/cancel behavior is undecided.
+
+Guardian screens: Home; Request form; Review and confirm; Submission error/retry; Confirmation; Support/contact.
+
+### Tutor: register, verify, browse, and apply
+
+1. **Home / tutor entry** → choose “টিউটর হিসেবে যোগ দিন” or browse opportunities.
+2. **Register / sign in** → collect only approved account fields; verification method is a launch-policy decision.
+3. **Tutor dashboard** → show profile completion and verification status with the next available action.
+4. **Profile editor** → separate public profile fields from private account and verification data.
+5. **Verification submission** → explain required evidence and private handling; evidence types and retention policy remain undecided.
+6. **Verification status** → show pending, approved, rejected, or resubmission-needed status and any safe feedback.
+7. **Opportunity list** → browse published/open opportunities, with area and relevant tuition details; omit guardian phone and exact address.
+8. **Opportunity details** → show eligibility and current status. If applying is unavailable, explain the non-sensitive reason (for example, account verification pending) without leaking private data.
+9. **Application review and confirmation** → before any credit-affecting action, show the approved cost and consequence. Keep this screen blocked from final design until credit cost, reserve/debit, and refund policies are approved.
+10. **Application status** → show the tutor's own applications and their current status. Contact details remain hidden until the product owner approves the disclosure state and it is reached.
+
+Tutor screens: Register; Sign in; Dashboard; Profile editor/preview; Verification submission; Verification status; Opportunity list; Opportunity details; Application confirmation (policy-dependent); My applications; Account/support.
+
+### Shared navigation and responsive behavior
+
+- Mobile navigation should keep the current role journey and its primary action easy to reach without crowding the header.
+- Forms should use one column on phones, clear field labels, inline validation, and visible progress for multi-step flows.
+- Desktop may use a two-column layout for form plus contextual help, and a sidebar for signed-in tutor navigation.
+- Loading, empty, error, success, and access-restricted states should be designed for each data-driven screen.
+- Admin screens are not mapped in this pass; they need a separate role and permission review before screen design.
+
 ## Open product decisions affecting later UI
 
 `MASTER_PLAN.md` is the product source of truth. `PROJECT_SPEC.md` describes some flows more definitively than the master plan, while the latter leaves related decisions open. Until the product owner resolves them, this plan does not settle:
@@ -88,6 +126,8 @@ These are proposed design tokens. Contrast should be checked when translated int
 - Guardian phone verification method and requirement.
 - Tutor verification evidence and retention/deletion policy.
 - Portfolio/subdomain priority and public profile field scope.
+- Guardian request edit/cancel policy and the support channel for corrections.
+- Account verification method, admin permissions, and admin MFA requirements.
 
 These decisions can affect screens and states and should be reflected in this document when approved.
 
@@ -96,3 +136,4 @@ These decisions can affect screens and states and should be reflected in this do
 - Approved by the product owner in conversation on 2026-12-02 (Asia/Dhaka).
 - This plan may be revised as the product owner gives feedback or open product decisions are resolved. Approval is not a permanent lock on the visual direction.
 - No application code, assets, or implementation components are included in this planning document.
+- 2026-12-02: Added Guardian and Tutor core flow and screen map; no application code was written.

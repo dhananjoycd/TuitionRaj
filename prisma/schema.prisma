@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  TUTOR
+}
+
+enum GuardianRequestStatus {
+  PENDING_REVIEW
+  CLARIFICATION_REQUESTED
+  PUBLISHED
+  REJECTED
+  CLOSED
+}
+
+model User {
+  id                 String                 @id @default(cuid())
+  email              String                 @unique
+  passwordHash       String
+  role               UserRole               @default(TUTOR)
+  mfaSecretEncrypted String?
+  mfaEnabled         Boolean                @default(false)
+  lastMfaCounter     BigInt?
+  permissions        AdminPermissionGrant[]
+  auditEvents        AdminAuditLog[]
+  contactedRequests  GuardianRequest[]      @relation("GuardianRequestContactedBy")
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+}
+
+model AdminPermissionGrant {
+  id         String   @id @default(cuid())
+  userId     String
+  permission String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, permission])
+  @@index([permission, userId])
+}
+
+model GuardianRequest {
+  id                 String                @id @default(cuid())
+  referenceCode      String                @unique
+  submissionKey      String                @unique
+  guardianName       String?
+  contactPhone       String
+  classLevel         String
+  curriculum         String?
+  subjects           String[]
+  area               String
+  scheduleDays       String[]
+  scheduleDetails    String?
+  budgetRange        String?
+  additionalNotes    String?
+  adminContactedAt   DateTime?
+  adminContactedById String?
+  adminContactedBy   User?                 @relation("GuardianRequestContactedBy", fields: [adminContactedById], references: [id], onDelete: SetNull)
+  status             GuardianRequestStatus @default(PENDING_REVIEW)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model AdminAuditLog {
+  id           String   @id @default(cuid())
+  actorId      String
+  action       String
+  resourceType String
+  resourceId   String
+  user         User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt    DateTime @default(now())
+
+  @@index([resourceType, resourceId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model RequestRateLimit {
+  id          String   @id @default(cuid())
+  subjectHash String
+  windowStart DateTime
+  count       Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([subjectHash, windowStart])
+  @@index([windowStart])
+}
+
+model AdminSetupChallenge {
+  id                 String    @id @default(cuid())
+  tokenHash          String    @unique
+  email              String
+  passwordHash       String
+  mfaSecretEncrypted String
+  expiresAt          DateTime
+  usedAt             DateTime?
+  createdAt          DateTime  @default(now())
+
+  @@index([expiresAt])
+}

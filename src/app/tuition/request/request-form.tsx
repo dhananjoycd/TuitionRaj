@@ -1,0 +1,190 @@
+"use client";
+
+import { useActionState, useMemo, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, Check, CircleCheck } from "lucide-react";
+import { submitGuardianRequest, type GuardianRequestActionState } from "@/app/actions/guardian-request";
+import { rajshahiAreaLabels, rajshahiAreas } from "@/lib/areas";
+
+const initialState: GuardianRequestActionState = { status: "idle" };
+const weekDays = ["শনিবার", "রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার"];
+const classOptions = ["প্রাক-প্রাথমিক", "১ম–৫ম শ্রেণি", "৬ষ্ঠ–৮ম শ্রেণি", "৯ম–১০ম শ্রেণি", "একাদশ–দ্বাদশ", "বিশ্ববিদ্যালয়", "অন্যান্য"];
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button className="button button-primary" type="submit" disabled={pending}>
+      {pending ? "জমা হচ্ছে…" : "নিশ্চিত করে জমা দিন"}
+      {!pending && <Check size={17} aria-hidden="true" />}
+    </button>
+  );
+}
+
+export function GuardianRequestForm() {
+  const [state, formAction] = useActionState(submitGuardianRequest, initialState);
+  const [review, setReview] = useState(false);
+  const [submissionKey, setSubmissionKey] = useState("");
+  const valuesRef = useRef<Record<string, string>>({});
+  const [subjectsText, setSubjectsText] = useState("");
+  const [scheduleDays, setScheduleDays] = useState<string[]>([]);
+  const [area, setArea] = useState("");
+  const subjects = useMemo(
+    () => subjectsText.split(/[\n,،]/).map((subject) => subject.trim()).filter(Boolean),
+    [subjectsText],
+  );
+
+  if (state.status === "success") {
+    return (
+      <div aria-live="polite">
+        <span className="confirmation-mark"><CircleCheck size={30} aria-hidden="true" /></span>
+        <h1 className="form-title" id="request-title">আপনার অনুরোধ জমা হয়েছে</h1>
+        <p className="form-subtitle">আমাদের প্রতিনিধি আপনার দেওয়া নম্বরে যোগাযোগ করবেন। রেফারেন্স নম্বরটি সংরক্ষণ করে রাখুন।</p>
+        <div className="reference-box">
+          <span>আপনার রেফারেন্স নম্বর</span>
+          <strong>{state.referenceCode}</strong>
+        </div>
+        <p className="help-text">এই নম্বরটি শুধু অনুরোধ চেনার জন্য। এখানে আপনার ফোন নম্বর বা অন্য ব্যক্তিগত তথ্য দেখানো হচ্ছে না।</p>
+        <Link className="button button-secondary" href="/">হোমে ফিরে যান</Link>
+      </div>
+    );
+  }
+
+  const fieldErrorList = state.status === "error" ? Object.values(state.fieldErrors ?? {}).flat() : [];
+
+  return (
+    <>
+      <div className="progress-row" aria-label={review ? "ধাপ ২: তথ্য যাচাই" : "ধাপ ১: তথ্য দিন"}>
+        <span className={`progress-step ${!review ? "active" : ""}`} />
+        <span className={`progress-step ${review ? "active" : ""}`} />
+      </div>
+      <h1 className="form-title" id="request-title">{review ? "তথ্যগুলো একবার দেখে নিন" : "আপনার টিউশনের প্রয়োজন জানান"}</h1>
+      <p className="form-subtitle">{review ? "ভুল থাকলে আগের ধাপে ফিরে সংশোধন করুন।" : "প্রয়োজনীয় তথ্য দিন। ফোন নম্বরটি অ্যাডমিনের সঙ্গে যোগাযোগের জন্য লাগবে।"}</p>
+
+      {state.status === "error" && (
+        <div className="alert alert-error" role="alert">
+          <strong>{state.message}</strong>
+          {fieldErrorList.length > 0 && <ul>{fieldErrorList.map((message, index) => <li key={`${message}-${index}`}>{message}</li>)}</ul>}
+        </div>
+      )}
+
+      {review ? (
+        <form action={formAction}>
+          <input type="hidden" name="submissionKey" value={submissionKey} />
+          <input type="hidden" name="guardianName" value={formValue("guardianName")} />
+          <input type="hidden" name="contactPhone" value={formValue("contactPhone")} />
+          <input type="hidden" name="classLevel" value={formValue("classLevel")} />
+          <input type="hidden" name="curriculum" value={formValue("curriculum")} />
+          <input type="hidden" name="area" value={area} />
+          <input type="hidden" name="scheduleDetails" value={formValue("scheduleDetails")} />
+          <input type="hidden" name="budgetRange" value={formValue("budgetRange")} />
+          <input type="hidden" name="additionalNotes" value={formValue("additionalNotes")} />
+          <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+          {subjects.map((subject, index) => <input type="hidden" name="subjects" value={subject} key={`${subject}-${index}`} />)}
+          {scheduleDays.map((day) => <input type="hidden" name="scheduleDays" value={day} key={day} />)}
+          <dl className="summary-list">
+            <SummaryRow label="অভিভাবকের নাম" value={formValue("guardianName") || "দেওয়া হয়নি"} />
+            <SummaryRow label="ফোন নম্বর" value={formValue("contactPhone")} />
+            <SummaryRow label="শ্রেণি / স্তর" value={formValue("classLevel")} />
+            <SummaryRow label="কারিকুলাম" value={formValue("curriculum") || "উল্লেখ করা হয়নি"} />
+            <SummaryRow label="বিষয়" value={subjects.join(", ")} />
+            <SummaryRow label="এলাকা" value={rajshahiAreaLabels[area as keyof typeof rajshahiAreaLabels] ?? area} />
+            <SummaryRow label="সুবিধার দিন" value={scheduleDays.join(", ")} />
+            <SummaryRow label="সময়" value={formValue("scheduleDetails") || "আলোচনা সাপেক্ষে"} />
+            <SummaryRow label="মাসিক বাজেট" value={formValue("budgetRange") || "উল্লেখ করা হয়নি"} />
+            <SummaryRow label="অতিরিক্ত তথ্য" value={formValue("additionalNotes") || "নেই"} />
+          </dl>
+          <div className="form-actions">
+            <button className="button button-secondary" type="button" onClick={() => setReview(false)}>
+              <ArrowLeft size={17} aria-hidden="true" /> তথ্য সংশোধন করুন
+            </button>
+            <SubmitButton />
+          </div>
+        </form>
+      ) : (
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          setSubmissionKey(crypto.randomUUID());
+          const data = new FormData(event.currentTarget);
+          valuesRef.current = Object.fromEntries(
+            ["guardianName", "contactPhone", "classLevel", "curriculum", "scheduleDetails", "budgetRange", "additionalNotes"]
+              .map((name) => [name, String(data.get(name) ?? "")]),
+          );
+          setReview(true);
+        }}>
+          <div className="field-grid">
+            <div className="field">
+              <label htmlFor="guardianName">আপনার নাম <span className="optional">(ঐচ্ছিক)</span></label>
+              <input className="control" id="guardianName" name="guardianName" maxLength={100} autoComplete="name" defaultValue={formValue("guardianName")} placeholder="যে নামে সম্বোধন করব" />
+            </div>
+            <div className="field">
+              <label htmlFor="contactPhone">মোবাইল নম্বর <span aria-hidden="true">*</span></label>
+              <input className="control" id="contactPhone" name="contactPhone" type="tel" inputMode="tel" autoComplete="tel" required maxLength={24} defaultValue={formValue("contactPhone")} placeholder="01XXXXXXXXX" />
+              <p className="help-text">এই নম্বরে আমাদের প্রতিনিধি আপনার সঙ্গে সরাসরি কথা বলবেন।</p>
+            </div>
+            <div className="field">
+              <label htmlFor="classLevel">শ্রেণি বা শিক্ষার স্তর <span aria-hidden="true">*</span></label>
+              <select className="control" id="classLevel" name="classLevel" required defaultValue={formValue("classLevel")}>
+                <option value="" disabled>বেছে নিন</option>
+                {classOptions.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="curriculum">কারিকুলাম <span className="optional">(ঐচ্ছিক)</span></label>
+              <input className="control" id="curriculum" name="curriculum" maxLength={80} defaultValue={formValue("curriculum")} placeholder="যেমন: বাংলা মাধ্যম, ইংরেজি মাধ্যম" />
+            </div>
+            <div className="field field-full">
+              <label htmlFor="subjects">যে বিষয়গুলো পড়াতে হবে <span aria-hidden="true">*</span></label>
+              <input className="control" id="subjects" value={subjectsText} onChange={(event) => setSubjectsText(event.target.value)} maxLength={500} placeholder="বিষয়ের নাম কমা দিয়ে লিখুন" required />
+              <p className="help-text">একাধিক বিষয় হলে কমা দিয়ে আলাদা করুন।</p>
+            </div>
+            <div className="field field-full">
+              <label htmlFor="area">পছন্দের এলাকা <span aria-hidden="true">*</span></label>
+              <select className="control" id="area" value={area} onChange={(event) => setArea(event.target.value)} required>
+                <option value="">এলাকা বেছে নিন</option>
+                {rajshahiAreas.map((item) => <option value={item} key={item}>{rajshahiAreaLabels[item]}</option>)}
+              </select>
+            </div>
+            <fieldset className="field field-full" style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend className="field-label">সুবিধার দিন <span aria-hidden="true">*</span></legend>
+              <div className="checkbox-grid">
+                {weekDays.map((day) => (
+                  <label className="choice-chip" key={day}>
+                    <input type="checkbox" name="scheduleDays" value={day} checked={scheduleDays.includes(day)} onChange={(event) => setScheduleDays((current) => event.target.checked ? [...current, day] : current.filter((value) => value !== day))} />
+                    <span>{day}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div className="field">
+              <label htmlFor="scheduleDetails">পছন্দের সময় <span className="optional">(ঐচ্ছিক)</span></label>
+              <input className="control" id="scheduleDetails" name="scheduleDetails" maxLength={180} defaultValue={formValue("scheduleDetails")} placeholder="যেমন: বিকেল" />
+            </div>
+            <div className="field">
+              <label htmlFor="budgetRange">মাসিক বাজেট <span className="optional">(ঐচ্ছিক)</span></label>
+              <input className="control" id="budgetRange" name="budgetRange" maxLength={80} defaultValue={formValue("budgetRange")} placeholder="যেমন: আলোচনা সাপেক্ষে" />
+            </div>
+            <div className="field field-full">
+              <label htmlFor="additionalNotes">অতিরিক্ত তথ্য <span className="optional">(ঐচ্ছিক)</span></label>
+              <textarea className="control" id="additionalNotes" name="additionalNotes" maxLength={1000} defaultValue={formValue("additionalNotes")} placeholder="টিউটর খোঁজার জন্য প্রয়োজনীয় অন্য কোনো তথ্য থাকলে লিখুন" />
+            </div>
+          </div>
+          <div className="form-actions">
+            <span />
+              <button className="button button-primary" type="submit" disabled={scheduleDays.length === 0 || !area}>
+              তথ্য যাচাই করুন <ArrowRight size={17} aria-hidden="true" />
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+
+  function formValue(name: string) {
+    return valuesRef.current[name] ?? "";
+  }
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return <div className="summary-row"><dt>{label}</dt><dd>{value}</dd></div>;
+}

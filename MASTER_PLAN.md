@@ -96,10 +96,12 @@ support or request correction/cancellation.
 
 Guardian V1.0 account policy: - Guardians do not need an account to
 submit a request. - The platform must collect only information necessary
-to process the request. - A verified phone number is strongly
-recommended before a request becomes actionable. - Guardian account
-creation, saved requests, and self-service dashboards are future
-enhancements unless separately approved.
+to process the request. - A phone number is required to submit a request.
+No OTP is required before initial submission; an authorized admin follows
+up with the Guardian one-to-one by phone and can verify the number in that
+conversation. - Guardian account creation, saved requests, and
+self-service dashboards are future enhancements unless separately
+approved.
 
 ### 3.2 Tutor
 
@@ -244,8 +246,9 @@ must be recorded in `docs/decisions/`.
 6.  Guardian corrects the summary and explicitly confirms submission.
 7.  The backend validates the data and applies spam/rate controls.
 8.  The request is stored as `PENDING_REVIEW` (or equivalent).
-9.  The guardian receives a confirmation/reference through an approved
-    channel.
+9.  The guardian receives an on-screen confirmation/reference without
+    private request details. For the initial flow, no SMS/email is sent;
+    an authorized admin follows up by phone.
 10. Admin reviews and either rejects, requests clarification, or
     publishes the opportunity.
 
@@ -790,17 +793,22 @@ The agent must not invent answers to these:
     admin rejection, expired tuition, and failed assignment.
 4.  Exact point in the workflow when guardian phone/address is
     disclosed.
-5.  Guardian phone verification method and whether it is mandatory.
+5.  Guardian admin-call timing/SLA and retention policy for the phone
+    number collected with a request.
 6.  Required tutor verification document(s), retention period, and
     deletion process.
 7.  Whether tutor profiles/subdomains are P0 or P1.
 8.  Whether AI voice/text assistant is P0 or P1.
 9.  Which SMS/email provider is approved and its budget.
 10. Who may approve manual payments and whether dual approval is needed.
-11. Admin permission matrix and MFA requirement.
+11. Remaining admin permission matrix, finance permissions, and
+    separation of duties. **Decided for request review:** only admins
+    granted `REQUEST_REVIEW` may view Guardian requests/phone numbers, and
+    MFA is mandatory.
 12. Legal/privacy policy requirements and complaint contact.
-13. Hosting provider, database provider, wildcard DNS/TLS arrangement,
-    and monthly budget.
+13. Production hosting/database/private-storage providers, wildcard
+    DNS/TLS arrangement, and monthly budget. **Decided for development:**
+    use local PostgreSQL.
 14. Whether public reviews are in V1.0.
 15. Whether guardian can cancel or edit a request without contacting
     support.

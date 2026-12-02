@@ -14,14 +14,14 @@
   Field                   Current value
   ----------------------- ---------------------------------------------------
   Project                 TuitionRaj.com
-  Product stage           Planning / requirements baseline
+  Product stage           MVP implementation / first vertical slice
   Launch market           Rajshahi, Bangladesh
   Target release          TBD
-  Current phase           Phase 0 --- Repository and environment audit
-  Overall status          Not yet verified in repository
+  Current phase           Phase 3–5 --- Guardian request vertical slice
+  Overall status          First vertical slice implemented and running locally; full MVP incomplete
   Production deployment   Not confirmed
-  Database                PostgreSQL planned; actual provider TBD
-  Framework               Next.js App Router planned; installed version TBD
+  Database                Local PostgreSQL 18 at localhost:5433; initial migration applied
+  Framework               Next.js 16.4.6 App Router / TypeScript 5.9.3
 
 **Important:** This is an initial tracker based on the agreed product
 concept. It does not claim that the repository, application, database,
@@ -52,46 +52,69 @@ output, review record, or deployment verification.
   -------------------------------------------------------------------------
   Phase             Workstream        Status            Evidence / notes
   ----------------- ----------------- ----------------- -------------------
-  0                 Repository and    IN PROGRESS       Must inspect actual
-                    environment audit                   repository before
-                                                        changing files
+  0                 Repository and    COMPLETE*         Audit recorded in
+                    environment audit                   `docs/architecture/
+                                                        repository-audit.md`;
+                                                        npm version first
+                                                        blocked by sandbox;
+                                                        later verified as
+                                                        npm 10.8.2 with
+                                                        elevated execution
 
-  1                 Requirements and  PLANNED           `MASTER_PLAN.md`
-                    open decisions                      baseline created;
-                                                        P0 decisions remain
-                                                        open
+  1                 Requirements and  IN PROGRESS       Stories/acceptance
+                    open decisions                      criteria and decision
+                                                        register documented;
+                                                        product-owner choices
+                                                        remain open
 
   2                 Architecture and  IN PROGRESS       Approved UI/UX
                     UX                                  direction, tokens,
                                                         component inventory,
-                                                        and homepage layout
+                                                        homepage layout, and
+                                                        Guardian/Tutor core
+                                                        flows and screen map
                                                         recorded in
                                                         `docs/design/ui-ux-plan.md`;
-                                                        route flows and
-                                                        permission matrix
-                                                        remain to be defined
+                                                        route map and initial
+                                                        authorization matrix
+                                                        documented; decision-
+                                                        dependent flows remain
+                                                        blocked
 
-  3                 Database          NOT STARTED       PostgreSQL/Prisma
-                    foundation                          proposed; schema
-                                                        not verified
+  3                 Database          IN PROGRESS       Guardian/admin
+                    foundation                          Prisma schema and
+                                                        reviewed initial SQL
+                                                        migration applied to
+                                                        local dev database;
+                                                        broader V1 schema
+                                                        remains
 
-  4                 Authentication    NOT STARTED       Auth
-                    and authorization                   solution/version
-                                                        TBD
+  4                 Authentication    IN PROGRESS       Auth.js credentials,
+                    and authorization                   TOTP MFA, first-admin
+                                                        setup, and
+                                                        REQUEST_REVIEW server
+                                                        permission checks
+                                                        implemented; tutor auth
+                                                        remains
 
-  5                 Tutor and         NOT STARTED       Profiles,
-                    guardian core                       verification,
-                    flows                               requests, tuition,
-                                                        applications
+  5                 Tutor and         IN PROGRESS       Guardian request UI,
+                    guardian core                       validation, storage,
+                    flows                               reference, and admin
+                                                        follow-up inbox coded;
+                                                        end-to-end submit not
+                                                        manually verified;
+                                                        tutor flows remain
 
   6                 Wallet and manual BLOCKED           Credit price,
                     payment                             reserve/capture,
                                                         refund policy must
                                                         be approved
 
-  7                 Admin and         NOT STARTED       Admin permission
-                    notifications                       matrix and provider
-                                                        choices TBD
+  7                 Admin and         IN PROGRESS       Request-review inbox,
+                    notifications                       MFA gate and audit
+                                                        events implemented;
+                                                        broader permissions
+                                                        and notifications TBD
 
   8                 Portfolio and     PLANNED           Confirm P0/P1 and
                     subdomains                          hosting wildcard
@@ -102,6 +125,49 @@ output, review record, or deployment verification.
                     release                             application and
                                                         staging environment
   -------------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+*Phase 0 audit is complete to the extent possible in this workspace; see limitations in the audit report.
+
+### 2026-12-02 — First vertical slice approved; implementation started
+
+- **Phase:** 2–5 — Architecture/UX and Guardian request core flow
+- **Status before:** Requirements and planning baseline documented; no source code or package setup
+- **Status after:** Owner approved Guardian phone/follow-up/confirmation policies, local PostgreSQL development, Auth.js + TOTP MFA, and `REQUEST_REVIEW`-only admin access. First slice is implemented locally; full marketplace remains incomplete.
+- **Implemented:** Next.js/TypeScript app foundation, Bengali homepage/request/review/confirmation, server validation, idempotency, random reference, HMAC-hashed-IP database rate limit, first-admin TOTP enrollment, MFA login, permission-checked request inbox, private-field access/contact audit events, and local PostgreSQL schema/migration.
+- **Files changed:** App foundation files, `package.json`/lockfile, `.env.example`, Prisma schema/config, Bengali UI and Guardian request modules, README, technology and planning docs.
+- **Tests/checks run:** `npm run db:generate` — passed; `npm exec prisma -- migrate diff ... --script` — generated initial SQL, reviewed; `npm run db:deploy` — applied to local `tuitionraj_dev`; `npm run typecheck` — passed; `npm run lint` — passed; `npm run build` — passed; local GET smoke checks for `/`, `/tuition/request`, and `/admin/setup` — HTTP 200. No automated tests run.
+- **Results:** Dev server is running at `http://127.0.0.1:3000`. No Guardian request was submitted during verification. Admin account still needs owner enrollment through `/admin/setup`.
+- **Security/privacy notes:** Phone is required and stays private; public confirmation shows only a random reference; only a DB-confirmed, MFA-authenticated admin with `REQUEST_REVIEW` may read contact data; access/call actions are audited; TOTP secrets are AES-256-GCM encrypted; one-time setup code and local credentials are ignored by Git.
+- **Known limitations/blockers:** `PROJECT_SPEC.md` conflicts remain subordinate to `MASTER_PLAN.md`; tutor flows, moderation/publishing, post-submission status communication, wallet decisions, retention/support policy, production hosting, and full release verification are incomplete. npm audit still reports high findings through Prisma CLI's `@prisma/config` → `effect` dependency; reviewed as tooling path, to resolve before production.
+- **Next action:** Review the live local UI and complete admin enrollment; then continue the next approved vertical slice (tutor registration/profile or request moderation). Push is handled separately from production deployment.
+
+### 2026-12-02 — Pre-implementation planning and audit baseline
+
+- **Phase:** 0–2 — Repository audit, requirements, architecture/UX
+- **Status before:** UI/UX visual plan and Guardian/Tutor flow outline documented; audit and route authorization baseline incomplete
+- **Status after:** Audit report, V1.0 user stories/acceptance criteria, open decision register, route map, module/data-flow outline, and initial authorization matrix documented. No application implementation exists.
+- **Implemented:** Documentation deliverables only; listed what is ready for a first vertical slice and which product decisions block dependent work.
+- **Files changed:** `docs/architecture/repository-audit.md`, `docs/architecture/system-overview.md`, `docs/requirements/user-stories.md`, `docs/decisions/open-decisions.md`, `PROJECT_PROGRESS.md`
+- **Tests/checks run:** `Get-ChildItem -Force` and `rg --files` inspected workspace; `node --version` returned `v20.20.2`; `npm --version` failed with sandbox `EPERM`; `git status --short` and `git log -1 --oneline` blocked by Git dubious-ownership check. No package manifest or application commands found, so no lint/typecheck/tests/build were available.
+- **Results:** Planning/audit docs created. Git configuration was not changed. No application code or dependency installation performed.
+- **Security/privacy notes:** Authorization matrix sets deny-by-default on guardian private fields and verification evidence; protects owner-scoped tutor data and requires explicit audited admin permissions.
+- **Known limitations/blockers:** Financial policies, guardian contact disclosure, phone verification, verification evidence/retention, admin permissions, notification/provider, hosting/storage, portfolio, AI, reviews, and request edit/cancel decisions remain open. `PROJECT_SPEC.md` conflicts with `MASTER_PLAN.md`; master plan remains authoritative.
+- **Next action:** Guardian request policies and request-review admin permission/MFA are approved. Confirm local PostgreSQL is available in the execution environment, then start the Guardian request vertical slice using the implementation plan.
+
+### 2026-12-02 — Guardian phone and admin follow-up decision
+
+- **Phase:** 1 — Requirements and open decisions
+- **Status before:** Guardian phone requirement and follow-up workflow unresolved
+- **Status after:** Phone required; no OTP at submission; admin calls for follow-up/phone verification; on-screen reference confirmation; local PostgreSQL approved for development; request inbox is restricted to `REQUEST_REVIEW` admins with mandatory MFA.
+- **Implemented:** Recorded product-owner decisions in requirements, decision register, route map, authorization matrix, and progress tracker.
+- **Files changed:** `docs/decisions/open-decisions.md`, `docs/requirements/user-stories.md`, `docs/architecture/system-overview.md`, `PROJECT_PROGRESS.md`
+- **Tests/checks run:** None; documentation-only decision update.
+- **Results:** Updated planning docs; no application code written.
+- **Security/privacy notes:** Phone is explicitly treated as private request data; only authorized admins may access it for follow-up.
+- **Known limitations/blockers:** Local PostgreSQL availability must be checked. Production hosting/provider, contact timing/SLA, and retention remain open but do not block a local development slice. Full admin permissions remain open outside request review.
+- **Next action:** Check local PostgreSQL availability, then start implementation with the approved vertical-slice plan.
 
 ------------------------------------------------------------------------
 
@@ -117,6 +183,19 @@ output, review record, or deployment verification.
 - **Security/privacy notes:** The plan preserves the open decision on guardian contact disclosure and does not expose private contact information in public homepage cards.
 - **Known limitations/blockers:** Product decisions listed in `MASTER_PLAN.md` remain open and may change affected UI flows. Repository Git metadata was not present in the inspected directory.
 - **Next action:** Continue Phase 2 by defining user flows, route map, authorization matrix, and responsive UI patterns, while recording unresolved product decisions.
+
+### 2026-12-02 — Guardian and Tutor flow planning
+
+- **Phase:** 2 — Architecture and UX
+- **Status before:** Approved visual direction and homepage plan documented
+- **Status after:** Guardian and Tutor core flows and screen map documented; broader Phase 2 remains in progress
+- **Implemented:** Added screen-by-screen planning for guest guardian request submission and tutor registration, verification, opportunity browsing, application, and status tracking. Added responsive behavior and screen states.
+- **Files changed:** `docs/design/ui-ux-plan.md`, `PROJECT_PROGRESS.md`
+- **Tests/checks run:** No tests run; documentation-only task.
+- **Results:** Planning document updated. No application code was written.
+- **Security/privacy notes:** Keeps guardian contact and exact address hidden from public opportunity views; separates tutor public profile fields from private account and verification data; defers contact disclosure and credit-affecting UI details to approved policies.
+- **Known limitations/blockers:** Credit/refund rules, guardian contact disclosure, phone verification, verification evidence/retention, guardian edit/cancel, and admin permissions remain unresolved.
+- **Next action:** Define the route map and authorization matrix, identifying where unresolved decisions block final screen behavior.
 
 ------------------------------------------------------------------------
 
