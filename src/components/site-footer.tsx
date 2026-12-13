@@ -87,6 +87,9 @@ export function SiteFooter() {
               <Link href="/tuition/request" className="hover:text-white">
                 অভিভাবকের অনুরোধ
               </Link>
+              <Link href="/track" className="hover:text-white">
+                অনুরোধ ট্র্যাকিং
+              </Link>
               <Link href="/opportunities" className="hover:text-white">
                 টিউশন তালিকা
               </Link>

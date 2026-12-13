@@ -5,6 +5,7 @@ import { AuthError } from "next-auth";
 import { hash } from "bcryptjs";
 import { Prisma, UserRole } from "@/generated/prisma/client";
 import { signIn, signOut } from "@/auth";
+import { resolveClientIdentity } from "@/lib/client-ip";
 import { getPrisma } from "@/lib/prisma";
 import { consumeScopedRateLimit } from "@/lib/rate-limit";
 import { tutorLoginSchema, tutorRegisterSchema } from "@/lib/tutor/schema";
@@ -35,7 +36,7 @@ export async function registerTutor(
   }
 
   const headerList = await headers();
-  const address = headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const address = resolveClientIdentity(headerList);
   const allowed = await consumeScopedRateLimit("tutor-register", address, 6, 60 * 60 * 1000);
   if (!allowed) {
     return { error: "অনেকবার রেজিস্ট্রেশনের চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।" };

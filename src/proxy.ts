@@ -22,6 +22,16 @@ export function extractTutorSubdomain(hostHeader: string | null): string | null 
   return candidate;
 }
 
+export function resolveAtHandleRewritePath(pathname: string): string | null {
+  if (!pathname.startsWith("/@")) return null;
+  const raw = pathname.slice(2);
+  if (!raw || raw.includes("/")) return null;
+  const normalized = raw.trim().toLowerCase();
+  if (!/^[a-z0-9](?:[a-z0-9-]{1,22}[a-z0-9])?$/.test(normalized)) return null;
+  if (reservedTutorUsernames.has(normalized)) return null;
+  return `/t/${normalized}`;
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (
@@ -35,15 +45,20 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const subdomain = extractTutorSubdomain(request.headers.get("host"));
-  if (!subdomain) {
-    return NextResponse.next();
+  const atRewritePath = resolveAtHandleRewritePath(pathname);
+  if (atRewritePath) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = atRewritePath;
+    return NextResponse.rewrite(rewriteUrl);
   }
 
-  if (pathname === "/") {
-    const rewriteUrl = request.nextUrl.clone();
-    rewriteUrl.pathname = `/tutors/${subdomain}`;
-    return NextResponse.rewrite(rewriteUrl);
+  if (process.env.ENABLE_WILDCARD_SUBDOMAINS === "true") {
+    const subdomain = extractTutorSubdomain(request.headers.get("host"));
+    if (subdomain && pathname === "/") {
+      const rewriteUrl = request.nextUrl.clone();
+      rewriteUrl.pathname = `/t/${subdomain}`;
+      return NextResponse.rewrite(rewriteUrl);
+    }
   }
 
   return NextResponse.next();

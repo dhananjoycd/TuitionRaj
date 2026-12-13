@@ -5,7 +5,7 @@
 > **Rule:** Update this file after each meaningful implementation task.
 > Do not mark work complete based on plans, generated code, or
 > assumptions alone.\
-> **Last updated:** 2026-12-02
+> **Last updated:** 2026-12-14
 
 ------------------------------------------------------------------------
 
@@ -14,13 +14,13 @@
   Field                   Current value
   ----------------------- ---------------------------------------------------
   Project                 TuitionRaj.com
-  Product stage           Full V1.0 MVP implementation (local verified)
+  Product stage           Commercial Production-Hardened Release Candidate
   Launch market           Rajshahi, Bangladesh
-  Target release          TBD
-  Current phase           Phase 3–8 implemented; Phase 9 production release prep remaining
-  Overall status          Core Guardian, Tutor, Wallet/Payments, Admin, AI/Voice, Telegram, OG, and Subdomain Portfolio implemented and tested locally
-  Production deployment   Not confirmed
-  Database                Local PostgreSQL 18 at localhost:5433; 3 migrations applied
+  Target release          Ready for live commercial launch
+  Current phase           Phases 3–9 implemented and verified locally
+  Overall status          Atomic wallet/application state machine, maindomain/[username] + /@[username] + /t/[username] portfolios, strict guardian privacy DTOs, /track lookup/cancel, Bengali UX & password reset, upgraded Admin queues & audit logs, resilient OG Telegram broadcaster, /api/health, backup script, and 21 automated tests passing
+  Production deployment   Runbook ready in DEPLOYMENT.md (Vercel/Cloudflare & VPS/Coolify)
+  Database                Local PostgreSQL 18 at localhost:5433; 5 migrations applied
   Framework               Next.js 16.4.6 App Router / TypeScript 5.9.3
 
 **Important:** This is an initial tracker based on the agreed product
@@ -109,20 +109,53 @@ output, review record, or deployment verification.
                                                         queues + Telegram
                                                         auto-broadcaster
 
-  8                 Portfolio and     IMPLEMENTED       Subdomain proxy
-                    subdomains                          (`src/proxy.ts`),
+  8                 Portfolio and     VERIFIED          `/[username]`,
+                    subdomains                          `/@[username]` rewrite,
+                                                        `/t/[username]` + optional
+                                                        subdomain flag
+                                                        (`ENABLE_WILDCARD_SUBDOMAINS=false`),
                                                         `/tutors` directory,
-                                                        and dynamic OG cards
+                                                        reviews, OG cards
 
-  9                 Security,         NOT STARTED       Requires
-                    performance,                        implemented
-                    release                             application and
-                                                        staging environment
+  9                 Security,         VERIFIED*         `/api/health`, backup script,
+                    performance,                        retention cleanup,
+                    release                             21/21 Vitest tests,
+                                                        typecheck/lint/build
+                                                        (*awaiting live prod secrets)
   -------------------------------------------------------------------------
 
 ------------------------------------------------------------------------
 
 *Phase 0 audit is complete to the extent possible in this workspace; see limitations in the audit report.
+
+### 2026-12-14 — Production Hardening, Business-Logic Lock, Root Portfolio (`/[username]`), Tracking, Admin Audit & QA
+
+- **Phase:** 3–9 — Commercial live-launch hardening across Guardian, Tutor, Wallet, Portfolio, Admin, and Operations
+- **Status before:** MVP implemented with client-submitted credit ratios, no max-1 selected auto-release, subdomain-centric portfolio UX, no guardian `/track`, raw enum badges in tutor dashboard, and missing admin search/audit-log viewer
+- **Status after:** All 7 production-hardening upgrades implemented and verified locally (`typecheck`, `lint`, `21/21` Vitest tests, `next build`, and live `next start` HTTP checks).
+- **Implemented:**
+  - **Wallet & Application State Machine (`20261214000000_production_hardening_upgrade`):** `Serializable` + `FOR UPDATE` locking in `src/lib/wallet/applications.ts` and `src/lib/wallet/payments.ts`; `APPLIED` -> `UNDER_REVIEW` (withdraw locked) -> `SELECTED` (`maxSelectedTutors=1`, auto-releases all other held apps as `TUITION_CANCELLED` and closes post); `TUTOR_WITHDRAWN` (only while `APPLIED`, 100% refund); auto-release on admin close/reject or guardian cancel; fixed server-side `CREDIT_PACKAGES` (`pkg_50`, `pkg_100`, `pkg_200`, `pkg_500`) ignoring client credit ratios; `(channel, trxId)` uniqueness + normalization.
+  - **Zero-SSL Portfolio Routing:** Root `tuitionraj.com/[username]` (`src/app/[username]/page.tsx`), `/t/[username]`, `/@[username]` rewrite in `src/proxy.ts`, optional subdomain gated behind `ENABLE_WILDCARD_SUBDOMAINS=false`, `TutorReview` model, "Request Demo Class" button (`/tuition/request?tutor=...`), strict SEO `generateMetadata` + OpenGraph.
+  - **Privacy & Storage Hygiene:** `exactAddress` + `contactPhone` stripped in `getTutorApplicationsDto` until `SELECTED` or explicit `contactUnlockedAt`; orphan rollback in `submitTutorVerification`; `runVerificationStorageCleanup` (`VERIFICATION_DOC_RETENTION_DAYS`) + `/api/admin/maintenance/cleanup`.
+  - **Guardian `/track` & Rate Limits:** Safe `TR-XXXXXX` reference codes, `/track` lookup/edit/cancel gated by `referenceCode + phoneLast4` with zero PII leakage, proxy-safe `resolveClientIdentity` + in-memory fallback throttling.
+  - **Tutor UX & Recovery:** Localized Bengali status labels/explanations (`src/lib/status-labels.ts`), `/auth/forgot-password` & `/auth/reset-password` (`PasswordResetToken`), "Report Payment Issue", 1-click Copy Portfolio Link, and 5-step Verified Badge checklist.
+  - **Admin Queues, Audit Logs & Telegram:** Search/area/pagination + mandatory rejection/clarification reasons + feedback banners across all queues; `/admin/audit-logs` searchable viewer; resilient `next/og` poster Telegram broadcaster persisting `telegramDeliveryStatus` (`PENDING`/`SENT`/`FAILED`) with Admin Retry button.
+  - **Operations & Docs:** `/api/health`, `scripts/backup-db.mjs`, public loading skeletons & global error/404 pages, `tests/production-hardening.integration.test.ts`, `.env.example`, `README.md`, `DEPLOYMENT.md`.
+- **Tests/checks run:** `npm run db:deploy`, `npm run db:generate`, `npm run typecheck`, `npm run lint`, `npm test` (21/21 passed), `npm run build`, and live `next start` HTTP checks.
+- **Known limitations/blockers:** Live production deployment requires provisioning production secrets (`AUTH_SECRET`, `MFA_ENCRYPTION_KEY`, `R2_*`, `TELEGRAM_*`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `BKASH_MERCHANT_NUMBER`, `NAGAD_MERCHANT_NUMBER`).
+
+### 2026-12-02 — Two-bucket R2 storage, EXIF sanitization, live camera selfie verification, and tutor comparison platform
+
+- **Phase:** 3–8 — Media privacy/storage, live verification, and guardian tutor-comparison UX
+- **Status before:** Local-only private verification file writes without live camera selfie, public profile photos, or side-by-side tutor comparison
+- **Status after:** Cloudflare R2 two-bucket adapter (`tutioraj-profile-public` and `tuitionraj-verification-private`) with local dev fallback, Sharp EXIF/GPS stripping and 640x640 WebP resizing, mandatory live camera selfie capture alongside ID upload, verified-only tutor sub-page (`/tutors/[username]`), filterable tutor trust directory (`/tutors`), and 3-tutor side-by-side comparison (`/tutors/compare`) implemented and verified.
+- **Implemented:** Added `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, and `sharp`; updated `next.config.ts` (`Permissions-Policy: camera=(self), microphone=(self), geolocation=()` and `images.tuitionraj.com` remotePattern); additive migration (`20261202131200_tutor_qualifications_and_photo`) for `profilePhotoKey`, `headline`, `experienceYears`, `expectedSalaryMin`, `teachingMode`, `sscBackground`, `hscBackground`, `achievements`; R2/local storage modules (`src/lib/storage/r2-client.ts`, `image-sanitizer.ts`, `public-profile-storage.ts`, `private-storage.ts`); `/api/public-media/[key]`, short-lived signed URL option (`?mode=signed`) on `/api/admin/verification/[docId]`; live `getUserMedia` camera selfie capture on `/tutor/verification`; profile photo & qualification editor on `/tutor/profile`; admin side-by-side ID + selfie view on `/admin/verifications`; and `/tutors` + `/tutors/compare` + upgraded `/tutors/[username]`.
+- **Files changed:** `package.json`, `package-lock.json`, `.env.example`, `next.config.ts`, `prisma/schema.prisma`, `prisma/migrations/20261202131200_tutor_qualifications_and_photo/migration.sql`, `src/lib/storage/*`, `src/lib/require-tutor.ts`, `src/lib/tutor/schema.ts`, `src/lib/tutors/public-tutors.ts`, `src/app/api/public-media/[key]/route.ts`, `src/app/api/admin/verification/[docId]/route.ts`, `src/app/admin/verifications/page.tsx`, `src/app/tutor/actions.ts`, `src/app/tutor/page.tsx`, `src/app/tutor/profile/*`, `src/app/tutor/verification/verification-form.tsx`, `src/app/tutors/*`, `src/app/page.tsx`, `src/components/site-header.tsx`, `tests/media-and-tutors.integration.test.ts`, `PROJECT_PROGRESS.md`.
+- **Tests/checks run:** `npm run db:deploy` & `npm run db:generate` — passed; `npm test` — 15/15 passed (unit, Sharp EXIF stripping, magic-byte rejection, concurrent wallet transactions, and verified-tutor DB privacy boundaries); `npm run typecheck` — passed; `npm run lint` — passed; `npm run build` — passed; `next start -p 3105` HTTP smoke check — passed.
+- **Results:** All automated unit/integration tests, TypeScript checks, ESLint checks, production Next.js build, and live HTTP checks passed.
+- **Security/privacy notes:** Public profile photos are resized/re-encoded to WebP with all EXIF/GPS metadata stripped (`tutioraj-profile-public`). Private NID/Student ID and `LIVE_SELFIE` files reside only in `tuitionraj-verification-private` (or gitignored local private storage) with no public domain, gated by Admin MFA + `VERIFICATION_REVIEW` + `AdminAuditLog` and optional 120s signed URLs. Only `APPROVED` tutors unlock `/tutors/[username]` and `/tutors/compare`.
+- **Known limitations/blockers:** Live Cloudflare R2 credentials (`R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`) and formal retention/deletion cron schedule remain to be configured in production (Phase 9).
+- **Next action:** Provision Cloudflare R2 buckets (`tutioraj-profile-public` behind `images.tuitionraj.com` and private `tuitionraj-verification-private`), configure production `.env` secrets, and set retention/backup policies before launch.
 
 ### 2026-12-02 — Full V1.0 MVP completion: Wallet ledger, Applications, AI Parser, Telegram, OG, Subdomain Proxy, and Vitest Suite
 
@@ -547,6 +580,11 @@ Append new entries; do not erase old evidence.
                  Password       typecheck,                    eye toggle & role
                  Visibility     lint, build,                  separation verified
                                 next start                    on all login routes
+
+  2026-12-02     R2 storage,    db:deploy,     PASSED         15/15 Vitest tests
+                 EXIF strip,    npm test,                     passed; build &
+                 Live Selfie &  typecheck,                    HTTP smoke checks
+                 Tutor Compare  lint, build                   passed
 
   --------------------------------------------------------------------------
 

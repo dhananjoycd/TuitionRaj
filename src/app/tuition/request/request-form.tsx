@@ -22,7 +22,11 @@ function SubmitButton() {
   );
 }
 
-export function GuardianRequestForm() {
+export function GuardianRequestForm({
+  initialRequestedTutor = "",
+}: {
+  initialRequestedTutor?: string;
+}) {
   const [state, formAction] = useActionState(submitGuardianRequest, initialState);
   const [review, setReview] = useState(false);
   const [submissionKey, setSubmissionKey] = useState("");
@@ -65,11 +69,16 @@ export function GuardianRequestForm() {
         <h1 className="form-title" id="request-title">আপনার অনুরোধ জমা হয়েছে</h1>
         <p className="form-subtitle">আমাদের প্রতিনিধি আপনার দেওয়া নম্বরে যোগাযোগ করবেন। রেফারেন্স নম্বরটি সংরক্ষণ করে রাখুন।</p>
         <div className="reference-box">
-          <span>আপনার রেফারেন্স নম্বর</span>
+          <span>আপনার নিরাপদ ট্র্যাকিং কোড</span>
           <strong>{state.referenceCode}</strong>
         </div>
-        <p className="help-text">এই নম্বরটি শুধু অনুরোধ চেনার জন্য। এখানে আপনার ফোন নম্বর বা অন্য ব্যক্তিগত তথ্য দেখানো হচ্ছে না।</p>
-        <Link className="button button-secondary" href="/">হোমে ফিরে যান</Link>
+        <p className="help-text">এই কোড ও আপনার ফোন নম্বরের শেষ ৪টি সংখ্যা দিয়ে যেকোনো সময় অনুরোধের লাইভ অবস্থা দেখতে, সংশোধন করতে বা বাতিল করতে পারবেন।</p>
+        <div className="form-actions" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
+          <Link className="button button-primary" href={`/track?code=${encodeURIComponent(state.referenceCode)}`}>
+            লাইভ অবস্থা ট্র্যাক করুন
+          </Link>
+          <Link className="button button-secondary" href="/">হোমে ফিরে যান</Link>
+        </div>
       </div>
     );
   }
@@ -84,6 +93,12 @@ export function GuardianRequestForm() {
       </div>
       <h1 className="form-title" id="request-title">{review ? "তথ্যগুলো একবার দেখে নিন" : "আপনার টিউশনের প্রয়োজন জানান"}</h1>
       <p className="form-subtitle">{review ? "ভুল থাকলে আগের ধাপে ফিরে সংশোধন করুন।" : "প্রয়োজনীয় তথ্য দিন। ফোন নম্বরটি অ্যাডমিনের সঙ্গে যোগাযোগের জন্য লাগবে।"}</p>
+
+      {initialRequestedTutor && !review && (
+        <div className="alert alert-success" role="status">
+          নির্বাচিত টিউটর <strong>@{initialRequestedTutor}</strong>-এর ডেমো ক্লাসের অনুরোধ হিসেবে চিহ্নিত করা হচ্ছে।
+        </div>
+      )}
 
       {draftLoaded && !review && (
         <div className="alert alert-success" role="status">
@@ -103,18 +118,21 @@ export function GuardianRequestForm() {
           <input type="hidden" name="submissionKey" value={submissionKey} />
           <input type="hidden" name="guardianName" value={formValue("guardianName")} />
           <input type="hidden" name="contactPhone" value={formValue("contactPhone")} />
+          <input type="hidden" name="exactAddress" value={formValue("exactAddress")} />
           <input type="hidden" name="classLevel" value={formValue("classLevel")} />
           <input type="hidden" name="curriculum" value={formValue("curriculum")} />
           <input type="hidden" name="area" value={area} />
           <input type="hidden" name="scheduleDetails" value={formValue("scheduleDetails")} />
           <input type="hidden" name="budgetRange" value={formValue("budgetRange")} />
           <input type="hidden" name="additionalNotes" value={formValue("additionalNotes")} />
+          <input type="hidden" name="requestedTutorUsername" value={initialRequestedTutor} />
           <input className="honeypot" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
           {subjects.map((subject, index) => <input type="hidden" name="subjects" value={subject} key={`${subject}-${index}`} />)}
           {scheduleDays.map((day) => <input type="hidden" name="scheduleDays" value={day} key={day} />)}
           <dl className="summary-list">
             <SummaryRow label="অভিভাবকের নাম" value={formValue("guardianName") || "দেওয়া হয়নি"} />
             <SummaryRow label="ফোন নম্বর" value={formValue("contactPhone")} />
+            <SummaryRow label="সুনির্দিষ্ট ঠিকানা" value={formValue("exactAddress") || "উল্লেখ করা হয়নি"} />
             <SummaryRow label="শ্রেণি / স্তর" value={formValue("classLevel")} />
             <SummaryRow label="কারিকুলাম" value={formValue("curriculum") || "উল্লেখ করা হয়নি"} />
             <SummaryRow label="বিষয়" value={subjects.join(", ")} />
@@ -137,7 +155,7 @@ export function GuardianRequestForm() {
           setSubmissionKey(crypto.randomUUID());
           const data = new FormData(event.currentTarget);
           valuesRef.current = Object.fromEntries(
-            ["guardianName", "contactPhone", "classLevel", "curriculum", "scheduleDetails", "budgetRange", "additionalNotes"]
+            ["guardianName", "contactPhone", "exactAddress", "classLevel", "curriculum", "scheduleDetails", "budgetRange", "additionalNotes"]
               .map((name) => [name, String(data.get(name) ?? "")]),
           );
           setReview(true);
@@ -174,6 +192,10 @@ export function GuardianRequestForm() {
                 <option value="">এলাকা বেছে নিন</option>
                 {rajshahiAreas.map((item) => <option value={item} key={item}>{rajshahiAreaLabels[item]}</option>)}
               </select>
+            </div>
+            <div className="field field-full">
+              <label htmlFor="exactAddress">বাসার সুনির্দিষ্ট ঠিকানা <span className="optional">(ঐচ্ছিক — গোপন থাকবে)</span></label>
+              <input className="control" id="exactAddress" name="exactAddress" maxLength={240} defaultValue={formValue("exactAddress")} placeholder="যেমন: বাসা নং ১২, রোড ৩, সেক্টর ২ (শুধু নির্বাচিত টিউটর দেখবেন)" />
             </div>
             <fieldset className="field field-full" style={{ border: 0, padding: 0, margin: 0 }}>
               <legend className="field-label">সুবিধার দিন <span aria-hidden="true">*</span></legend>

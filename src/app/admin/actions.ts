@@ -1,12 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { GuardianRequestStatus, TutorVerificationStatus, UserRole } from "@/generated/prisma/client";
+import { redirect } from "next/navigation";
+import {
+  GuardianRequestStatus,
+  Prisma,
+  TutorVerificationStatus,
+  UserRole,
+} from "@/generated/prisma/client";
 import { auth } from "@/auth";
+import { broadcastPublishedTuitionToTelegram } from "@/lib/notifications/telegram";
 import { getPrisma } from "@/lib/prisma";
 import { requireRequestReviewer } from "@/lib/require-request-reviewer";
 import { requireVerificationReviewer } from "@/lib/require-verification-reviewer";
-import { broadcastPublishedTuitionToTelegram } from "@/lib/notifications/telegram";
+import { releaseHeldApplicationsForTuitionTx } from "@/lib/wallet/applications";
 
 const allowedRequestTransitions: Record<GuardianRequestStatus, readonly GuardianRequestStatus[]> = {
   PENDING_REVIEW: ["PUBLISHED", "CLARIFICATION_REQUESTED", "REJECTED"],
@@ -28,8 +35,11 @@ export async function markGuardianContacted(formData: FormData) {
   const reviewer = await requireRequestReviewer();
   const prisma = getPrisma();
   const requestId = String(formData.get("requestId") ?? "");
-  if (!/^[a-zA-Z0-9_-]{10,40}$/.test(requestId)) return;
+  if (!/^[a-zA-Z0-9_-]{10,40}$/.test(requestId)) {
+    redirect("/admin/requests?feedback=invalid");
+  }
 
+  let changed = false;
   await prisma.$transaction(async (transaction) => {
     const update = await transaction.guardianRequest.updateMany({
       where: {
@@ -41,6 +51,7 @@ export async function markGuardianContacted(formData: FormData) {
     });
 
     if (update.count === 1) {
+      changed = true;
       await transaction.adminAuditLog.create({
         data: {
           actorId: reviewer.id,
@@ -53,6 +64,8 @@ export async function markGuardianContacted(formData: FormData) {
   });
 
   revalidatePath("/admin/requests");
+  revalidatePath("/admin/audit-logs");
+  redirect(`/admin/requests?feedback=${changed ? "contacted" : "already_processed"}`);
 }
 
 export async function moderateGuardianRequest(formData: FormData) {
@@ -60,10 +73,32 @@ export async function moderateGuardianRequest(formData: FormData) {
   const prisma = getPrisma();
   const requestId = String(formData.get("requestId") ?? "");
   const targetStatusRaw = String(formData.get("targetStatus") ?? "");
+  const moderationNote = String(formData.get("moderationNote") ?? "").trim().slice(0, 400);
+  const creditCostRaw = String(formData.get("creditCost") ?? "").trim();
 
-  if (!/^[a-zA-Z0-9_-]{10,40}$/.test(requestId)) return;
-  if (!Object.values(GuardianRequestStatus).includes(targetStatusRaw as GuardianRequestStatus)) return;
+  if (!/^[a-zA-Z0-9_-]{10,40}$/.test(requestId)) {
+    redirect("/admin/requests?feedback=invalid");
+  }
+  if (!Object.values(GuardianRequestStatus).includes(targetStatusRaw as GuardianRequestStatus)) {
+    redirect("/admin/requests?feedback=invalid");
+  }
   const targetStatus = targetStatusRaw as GuardianRequestStatus;
+
+  if (
+    (targetStatus === "REJECTED" || targetStatus === "CLARIFICATION_REQUESTED") &&
+    !moderationNote
+  ) {
+    redirect("/admin/requests?feedback=note_required");
+  }
+
+  let parsedCreditCost: number | undefined;
+  if (creditCostRaw !== "") {
+    const num = Number.parseInt(creditCostRaw, 10);
+    if (!Number.isSafeInteger(num) || num < 0 || num > 1000) {
+      redirect("/admin/requests?feedback=invalid");
+    }
+    parsedCreditCost = num;
+  }
 
   let publishedPayload: {
     id: string;
@@ -76,62 +111,153 @@ export async function moderateGuardianRequest(formData: FormData) {
     budgetRange: string | null;
   } | null = null;
 
-  await prisma.$transaction(async (transaction) => {
-    const existing = await transaction.guardianRequest.findUnique({
-      where: { id: requestId },
-      select: {
-        id: true,
-        status: true,
-        referenceCode: true,
-        area: true,
-        classLevel: true,
-        curriculum: true,
-        subjects: true,
-        scheduleDays: true,
-        budgetRange: true,
-      },
-    });
-    if (!existing) return;
+  let outcome: "updated" | "already_processed" | "invalid" = "already_processed";
 
-    const allowed = allowedRequestTransitions[existing.status];
-    if (!allowed.includes(targetStatus)) return;
-
-    const updated = await transaction.guardianRequest.updateMany({
-      where: { id: existing.id, status: existing.status },
-      data: { status: targetStatus },
-    });
-
-    if (updated.count === 1) {
-      await transaction.adminAuditLog.create({
-        data: {
-          actorId: reviewer.id,
-          action: moderationAuditAction[targetStatus],
-          resourceType: "GUARDIAN_REQUEST",
-          resourceId: existing.id,
+  await prisma.$transaction(
+    async (transaction) => {
+      const existing = await transaction.guardianRequest.findUnique({
+        where: { id: requestId },
+        select: {
+          id: true,
+          status: true,
+          referenceCode: true,
+          area: true,
+          classLevel: true,
+          curriculum: true,
+          subjects: true,
+          scheduleDays: true,
+          budgetRange: true,
         },
       });
-      if (targetStatus === "PUBLISHED") {
-        publishedPayload = {
-          id: existing.id,
-          referenceCode: existing.referenceCode,
-          area: existing.area,
-          classLevel: existing.classLevel,
-          curriculum: existing.curriculum,
-          subjects: existing.subjects,
-          scheduleDays: existing.scheduleDays,
-          budgetRange: existing.budgetRange,
-        };
+      if (!existing) {
+        outcome = "invalid";
+        return;
       }
-    }
-  });
+
+      if (existing.status === targetStatus) {
+        outcome = "already_processed";
+        return;
+      }
+
+      const allowed = allowedRequestTransitions[existing.status];
+      if (!allowed.includes(targetStatus)) {
+        outcome = "already_processed";
+        return;
+      }
+
+      const updated = await transaction.guardianRequest.updateMany({
+        where: { id: existing.id, status: existing.status },
+        data: {
+          status: targetStatus,
+          ...(moderationNote ? { moderationNote } : {}),
+          ...(parsedCreditCost !== undefined ? { creditCost: parsedCreditCost } : {}),
+          ...(targetStatus === "PUBLISHED" ? { telegramDeliveryStatus: "PENDING", telegramLastError: null } : {}),
+        },
+      });
+
+      if (updated.count === 1) {
+        outcome = "updated";
+        let releasedCount = 0;
+
+        if (targetStatus === "CLOSED" || targetStatus === "REJECTED") {
+          releasedCount = await releaseHeldApplicationsForTuitionTx(transaction, {
+            guardianRequestId: existing.id,
+            actorId: reviewer.id,
+            reason:
+              targetStatus === "REJECTED"
+                ? "টিউশন অনুরোধ বাতিল হওয়ায় সংরক্ষিত ক্রেডিট ফেরত"
+                : "টিউশন বন্ধ হওয়ায় সংরক্ষিত ক্রেডিট ফেরত",
+          });
+        }
+
+        await transaction.adminAuditLog.create({
+          data: {
+            actorId: reviewer.id,
+            action: moderationAuditAction[targetStatus],
+            resourceType: "GUARDIAN_REQUEST",
+            resourceId: existing.id,
+            details: [
+              moderationNote || null,
+              releasedCount > 0 ? `Auto-released ${releasedCount} held applications` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || null,
+          },
+        });
+
+        if (targetStatus === "PUBLISHED") {
+          publishedPayload = {
+            id: existing.id,
+            referenceCode: existing.referenceCode,
+            area: existing.area,
+            classLevel: existing.classLevel,
+            curriculum: existing.curriculum,
+            subjects: existing.subjects,
+            scheduleDays: existing.scheduleDays,
+            budgetRange: existing.budgetRange,
+          };
+        }
+      }
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+  );
 
   if (publishedPayload) {
     await broadcastPublishedTuitionToTelegram(publishedPayload);
   }
 
   revalidatePath("/admin/requests");
+  revalidatePath("/admin/applications");
+  revalidatePath("/admin/audit-logs");
+  revalidatePath("/tutor/applications");
+  revalidatePath("/tutor/wallet");
   revalidatePath("/opportunities");
   revalidatePath("/");
+
+  redirect(`/admin/requests?status=${targetStatus}&feedback=${outcome}`);
+}
+
+export async function retryTelegramBroadcast(formData: FormData) {
+  const reviewer = await requireRequestReviewer();
+  const requestId = String(formData.get("requestId") ?? "");
+  if (!/^[a-zA-Z0-9_-]{10,40}$/.test(requestId)) {
+    redirect("/admin/requests?feedback=invalid");
+  }
+
+  const prisma = getPrisma();
+  const tuition = await prisma.guardianRequest.findFirst({
+    where: { id: requestId, status: "PUBLISHED" },
+    select: {
+      id: true,
+      referenceCode: true,
+      area: true,
+      classLevel: true,
+      curriculum: true,
+      subjects: true,
+      scheduleDays: true,
+      budgetRange: true,
+    },
+  });
+
+  if (!tuition) {
+    redirect("/admin/requests?status=PUBLISHED&feedback=invalid");
+  }
+
+  const result = await broadcastPublishedTuitionToTelegram(tuition);
+  await prisma.adminAuditLog.create({
+    data: {
+      actorId: reviewer.id,
+      action: result.sent ? "RETRY_TELEGRAM_BROADCAST_SENT" : "RETRY_TELEGRAM_BROADCAST_FAILED",
+      resourceType: "GUARDIAN_REQUEST",
+      resourceId: tuition.id,
+      details: result.error ?? "Broadcast delivered",
+    },
+  });
+
+  revalidatePath("/admin/requests");
+  revalidatePath("/admin/audit-logs");
+
+  redirect(`/admin/requests?status=PUBLISHED&feedback=${result.sent ? "telegram_sent" : "telegram_failed"}`);
 }
 
 const allowedVerificationTransitions: Record<TutorVerificationStatus, readonly TutorVerificationStatus[]> = {
@@ -150,14 +276,19 @@ export async function reviewTutorVerification(formData: FormData) {
   const targetStatusRaw = String(formData.get("targetStatus") ?? "");
   const note = String(formData.get("verificationNote") ?? "").trim().slice(0, 400);
 
-  if (!/^[a-zA-Z0-9_-]{10,40}$/.test(profileId)) return;
-  if (!Object.values(TutorVerificationStatus).includes(targetStatusRaw as TutorVerificationStatus)) return;
+  if (!/^[a-zA-Z0-9_-]{10,40}$/.test(profileId)) {
+    redirect("/admin/verifications?feedback=invalid");
+  }
+  if (!Object.values(TutorVerificationStatus).includes(targetStatusRaw as TutorVerificationStatus)) {
+    redirect("/admin/verifications?feedback=invalid");
+  }
   const targetStatus = targetStatusRaw as TutorVerificationStatus;
 
   if ((targetStatus === "REJECTED" || targetStatus === "NEEDS_RESUBMISSION" || targetStatus === "SUSPENDED") && !note) {
-    return;
+    redirect("/admin/verifications?feedback=note_required");
   }
 
+  let changed = false;
   await prisma.$transaction(async (transaction) => {
     const existing = await transaction.tutorProfile.findUnique({
       where: { id: profileId },
@@ -179,20 +310,26 @@ export async function reviewTutorVerification(formData: FormData) {
     });
 
     if (updated.count === 1) {
+      changed = true;
       await transaction.adminAuditLog.create({
         data: {
           actorId: reviewer.id,
           action: `TUTOR_VERIFICATION_${targetStatus}`,
           resourceType: "TUTOR_PROFILE",
           resourceId: existing.id,
+          details: note || null,
         },
       });
     }
   });
 
   revalidatePath("/admin/verifications");
+  revalidatePath("/admin/audit-logs");
   revalidatePath("/tutor");
   revalidatePath("/tutor/verification");
+  revalidatePath("/tutors");
+
+  redirect(`/admin/verifications?feedback=${changed ? targetStatus.toLowerCase() : "already_processed"}`);
 }
 
 export async function adminSignOut() {

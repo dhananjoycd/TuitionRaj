@@ -1,83 +1,95 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ApplicationStatus, Prisma } from "@/generated/prisma/client";
+import { redirect } from "next/navigation";
 import { getPrisma } from "@/lib/prisma";
 import { requireAdminPermission } from "@/lib/require-admin-permission";
-import { captureReservedCredits, releaseReservedCredits } from "@/lib/wallet/ledger";
-
-const allowedAppTransitions: Record<ApplicationStatus, readonly ApplicationStatus[]> = {
-  APPLIED: ["SHORTLISTED", "SELECTED", "REJECTED"],
-  UNDER_REVIEW: ["SHORTLISTED", "SELECTED", "REJECTED"],
-  SHORTLISTED: ["SELECTED", "REJECTED"],
-  SELECTED: [],
-  REJECTED: [],
-  WITHDRAWN: [],
-  CANCELLED: [],
-};
+import { reviewTuitionApplicationByAdmin } from "@/lib/wallet/applications";
 
 export async function reviewTuitionApplication(formData: FormData) {
   const reviewer = await requireAdminPermission("APPLICATION_REVIEW");
   const applicationId = String(formData.get("applicationId") ?? "");
   const targetStatusRaw = String(formData.get("targetStatus") ?? "");
+  const reviewNote = String(formData.get("reviewNote") ?? "").trim().slice(0, 400);
 
-  if (!/^[a-zA-Z0-9_-]{10,40}$/.test(applicationId)) return;
-  if (!Object.values(ApplicationStatus).includes(targetStatusRaw as ApplicationStatus)) return;
-  const targetStatus = targetStatusRaw as ApplicationStatus;
+  if (!/^[a-zA-Z0-9_-]{10,40}$/.test(applicationId)) {
+    redirect("/admin/applications?feedback=invalid");
+  }
+  if (
+    targetStatusRaw !== "UNDER_REVIEW" &&
+    targetStatusRaw !== "SELECTED" &&
+    targetStatusRaw !== "REJECTED"
+  ) {
+    redirect("/admin/applications?feedback=invalid");
+  }
+
+  const result = await reviewTuitionApplicationByAdmin({
+    reviewerId: reviewer.id,
+    applicationId,
+    targetStatus: targetStatusRaw,
+    reviewNote,
+  });
+
+  revalidatePath("/admin/applications");
+  revalidatePath("/admin/requests");
+  revalidatePath("/admin/audit-logs");
+  revalidatePath("/tutor/applications");
+  revalidatePath("/tutor/wallet");
+  revalidatePath("/opportunities");
+  revalidatePath("/");
+
+  if (!result.changed) {
+    redirect(`/admin/applications?feedback=${result.code.toLowerCase()}`);
+  }
+  redirect(`/admin/applications?feedback=${result.status.toLowerCase()}`);
+}
+
+export async function unlockGuardianContactByAdmin(formData: FormData) {
+  const reviewer = await requireAdminPermission("APPLICATION_REVIEW");
+  const applicationId = String(formData.get("applicationId") ?? "");
+
+  if (!/^[a-zA-Z0-9_-]{10,40}$/.test(applicationId)) {
+    redirect("/admin/applications?feedback=invalid");
+  }
 
   const prisma = getPrisma();
+  const updated = await prisma.$transaction(async (tx) => {
+    const app = await tx.tuitionApplication.findUnique({
+      where: { id: applicationId },
+      select: { id: true, status: true, contactUnlockedAt: true },
+    });
+    if (!app) return false;
+    if (app.status !== "APPLIED" && app.status !== "UNDER_REVIEW" && app.status !== "SHORTLISTED") {
+      return false;
+    }
+    if (app.contactUnlockedAt) return false;
 
-  await prisma.$transaction(
-    async (tx) => {
-      const app = await tx.tuitionApplication.findUnique({
-        where: { id: applicationId },
-        select: { id: true, tutorUserId: true, status: true, creditsReserved: true },
-      });
-      if (!app) return;
-
-      const allowed = allowedAppTransitions[app.status];
-      if (!allowed.includes(targetStatus)) return;
-
-      const updated = await tx.tuitionApplication.updateMany({
-        where: { id: app.id, status: app.status },
-        data: { status: targetStatus },
-      });
-      if (updated.count !== 1) return;
-
-      if (app.creditsReserved > 0) {
-        if (targetStatus === "SELECTED") {
-          await captureReservedCredits(tx, {
-            userId: app.tutorUserId,
-            credits: app.creditsReserved,
-            idempotencyKey: `app-capture:${app.id}`,
-            applicationId: app.id,
-            actorId: reviewer.id,
-          });
-        } else if (targetStatus === "REJECTED") {
-          await releaseReservedCredits(tx, {
-            userId: app.tutorUserId,
-            credits: app.creditsReserved,
-            idempotencyKey: `app-release:${app.id}`,
-            applicationId: app.id,
-            reason: "আবেদন বাতিল হওয়ায় সংরক্ষিত ক্রেডিট ফেরত",
-            actorId: reviewer.id,
-          });
-        }
-      }
-
+    const res = await tx.tuitionApplication.updateMany({
+      where: { id: app.id, contactUnlockedAt: null },
+      data: {
+        contactUnlockedAt: new Date(),
+        contactUnlockedById: reviewer.id,
+        status: app.status === "APPLIED" ? "UNDER_REVIEW" : app.status,
+      },
+    });
+    if (res.count === 1) {
       await tx.adminAuditLog.create({
         data: {
           actorId: reviewer.id,
-          action: `TUITION_APPLICATION_${targetStatus}`,
+          action: "UNLOCK_GUARDIAN_CONTACT",
           resourceType: "TUITION_APPLICATION",
           resourceId: app.id,
+          details: "Explicit admin contact unlock for shortlisted/under-review demo coordination",
         },
       });
-    },
-    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-  );
+      return true;
+    }
+    return false;
+  });
 
   revalidatePath("/admin/applications");
+  revalidatePath("/admin/audit-logs");
   revalidatePath("/tutor/applications");
-  revalidatePath("/tutor/wallet");
+
+  redirect(`/admin/applications?feedback=${updated ? "contact_unlocked" : "already_processed"}`);
 }

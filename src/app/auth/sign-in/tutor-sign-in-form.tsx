@@ -52,9 +52,14 @@ export function TutorSignInForm({ nextPath }: { nextPath?: string }) {
       </div>
 
       <div>
-        <label htmlFor="tutor-login-password" className="mb-1.5 block text-sm font-semibold text-slate-800">
-          পাসওয়ার্ড
-        </label>
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <label htmlFor="tutor-login-password" className="block text-sm font-semibold text-slate-800">
+            পাসওয়ার্ড
+          </label>
+          <Link href="/auth/forgot-password" className="text-xs font-semibold text-emerald-800 hover:underline">
+            পাসওয়ার্ড ভুলে গেছেন?
+          </Link>
+        </div>
         <PasswordInput
           id="tutor-login-password"
           name="password"

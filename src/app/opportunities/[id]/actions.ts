@@ -2,9 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
-import { getPrisma } from "@/lib/prisma";
 import { requireTutor } from "@/lib/require-tutor";
-import { getApplicationCreditCost, reserveCreditsForApplication } from "@/lib/wallet/ledger";
+import { applyToTuitionPost } from "@/lib/wallet/applications";
 import { tuitionApplicationSchema } from "@/lib/wallet/schema";
 
 export type ApplyActionState = {
@@ -34,55 +33,38 @@ export async function applyToPublishedTuition(
     return { status: "error", message: "আবেদনের তথ্য সঠিকভাবে দিন।" };
   }
 
-  const prisma = getPrisma();
-  const creditCost = getApplicationCreditCost();
-
   try {
-    await prisma.$transaction(
-      async (tx) => {
-        const tuition = await tx.guardianRequest.findFirst({
-          where: { id: parsed.data.guardianRequestId, status: "PUBLISHED" },
-          select: { id: true },
-        });
-        if (!tuition) {
-          throw new Error("TUITION_NOT_OPEN");
-        }
+    const result = await applyToTuitionPost({
+      tutorUserId: tutor.id,
+      guardianRequestId: parsed.data.guardianRequestId,
+      coverNote: parsed.data.coverNote,
+    });
 
-        const existing = await tx.tuitionApplication.findUnique({
-          where: {
-            guardianRequestId_tutorUserId: {
-              guardianRequestId: tuition.id,
-              tutorUserId: tutor.id,
-            },
-          },
-          select: { id: true },
-        });
-        if (existing) {
-          throw new Error("ALREADY_APPLIED");
-        }
+    revalidatePath(`/opportunities/${parsed.data.guardianRequestId}`);
+    revalidatePath("/tutor/applications");
+    revalidatePath("/tutor/wallet");
+    revalidatePath("/admin/applications");
 
-        const application = await tx.tuitionApplication.create({
-          data: {
-            guardianRequestId: tuition.id,
-            tutorUserId: tutor.id,
-            coverNote: parsed.data.coverNote || null,
-            creditsReserved: creditCost,
-          },
-          select: { id: true },
-        });
-
-        await reserveCreditsForApplication(tx, {
-          userId: tutor.id,
-          credits: creditCost,
-          idempotencyKey: `app-reserve:${tuition.id}:${tutor.id}`,
-          applicationId: application.id,
-        });
-      },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    return {
+      status: "success",
+      message:
+        result.creditsReserved > 0
+          ? `আপনার আবেদন গৃহীত হয়েছে — ${result.creditsReserved} ক্রেডিট সংরক্ষিত আছে।`
+          : "আপনার আবেদন সফলভাবে জমা হয়েছে।",
+    };
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { status: "error", message: "আপনি ইতিমধ্যে এই টিউশনে আবেদন করেছেন।" };
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+      return { status: "error", message: "একসাথে একাধিক অনুরোধ আসায় আবেদন সম্পন্ন হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।" };
+    }
+
     const code = error instanceof Error ? error.message : "";
-    if (code === "TUITION_NOT_OPEN") {
+    if (code === "TUTOR_NOT_VERIFIED") {
+      return { status: "error", message: "আবেদন করার আগে আপনার টিউটর আইডি ভেরিফিকেশন অনুমোদন হতে হবে।" };
+    }
+    if (code === "TUITION_NOT_OPEN" || code === "TUITION_ALREADY_FILLED") {
       return { status: "error", message: "এই টিউশনটি আর আবেদনের জন্য খোলা নেই।" };
     }
     if (code === "ALREADY_APPLIED") {
@@ -91,19 +73,9 @@ export async function applyToPublishedTuition(
     if (code === "INSUFFICIENT_CREDITS") {
       return {
         status: "error",
-        message: "আপনার ওয়ালেটে পর্যাপ্ত ক্রেডিট নেই। অনুগ্রহ করে ক্রেডিট টপ-আপ করুন।",
+        message: "আপনার ওয়ালেটে পর্যাপ্ত ক্রেডিট নেই। অনুগ্রহ করে ক্রেডিট টপ-আপ করুন।",
       };
     }
     return { status: "error", message: "আবেদন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।" };
   }
-
-  revalidatePath(`/opportunities/${parsed.data.guardianRequestId}`);
-  revalidatePath("/tutor/applications");
-  revalidatePath("/tutor/wallet");
-  revalidatePath("/admin/applications");
-
-  return {
-    status: "success",
-    message: "আপনার আবেদন সফলভাবে জমা হয়েছে।",
-  };
 }

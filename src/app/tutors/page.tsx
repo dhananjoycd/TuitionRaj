@@ -1,35 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, GraduationCap, MapPin } from "lucide-react";
+import { GitCompareArrows, MapPin, Search } from "lucide-react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { getAreaLabel } from "@/lib/areas";
-import { getPrisma } from "@/lib/prisma";
+import { TutorDirectoryGrid } from "@/app/tutors/tutor-directory-client";
+import { isRajshahiArea, rajshahiAreaLabels, rajshahiPrimaryAreas } from "@/lib/areas";
+import { getVerifiedPublicTutors } from "@/lib/tutors/public-tutors";
 
 export const metadata: Metadata = {
-  title: "ভেরিফাইড টিউটর তালিকা",
-  description: "রাজশাহীর ভেরিফাইড হোম টিউটরদের পাবলিক পোর্টফোলিও।",
+  title: "ভেরিফাইড টিউটর তালিকা ও যোগ্যতা যাচাই",
+  description: "রাজশাহীর ভেরিফাইড হোম টিউটরদের যোগ্যতা দেখুন এবং পাশাপাশি তুলনা করুন।",
 };
 
 export const dynamic = "force-dynamic";
 
-export default async function PublicTutorsDirectoryPage() {
-  const prisma = getPrisma();
-  const tutors = await prisma.tutorProfile.findMany({
-    where: {
-      portfolioEnabled: true,
-      verificationStatus: "APPROVED",
-    },
-    orderBy: { verifiedAt: "desc" },
-    take: 24,
-    select: {
-      username: true,
-      fullName: true,
-      institution: true,
-      department: true,
-      preferredAreas: true,
-      preferredSubjects: true,
-    },
+export default async function PublicTutorsDirectoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ area?: string; q?: string }>;
+}) {
+  const query = await searchParams;
+  const activeArea = query.area && isRajshahiArea(query.area) ? query.area : undefined;
+  const searchKeyword = query.q?.trim() || "";
+
+  const tutors = await getVerifiedPublicTutors({
+    area: activeArea,
+    query: searchKeyword || undefined,
+    limit: 24,
   });
 
   return (
@@ -42,64 +39,98 @@ export default async function PublicTutorsDirectoryPage() {
               <Link href="/" className="hover:text-emerald-800">হোম</Link> / ভেরিফাইড টিউটর
             </p>
             <h1 className="mt-2 text-2xl font-bold text-emerald-950 sm:text-3xl">
-              ভেরিফাইড হোম টিউটর তালিকা
+              ভেরিফাইড হোম টিউটর যাচাই ও তুলনা
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              শুধুমাত্র আইডি ভেরিফাইড ও পোর্টফোলিও চালু থাকা টিউটরদের অনুমোদিত তথ্য এখানে দেখানো হয়েছে।
+              শুধুমাত্র আইডি কার্ড ও লাইভ ক্যামেরা সেলফি যাচাইকৃত টিউটরদের যোগ্যতা দেখে পাশাপাশি তুলনা করুন।
             </p>
           </div>
-          <Link
-            href="/tuition/request"
-            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900"
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/tutors/compare"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100 sm:text-sm"
+            >
+              <GitCompareArrows className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+              তুলনা পাতা
+            </Link>
+            <Link
+              href="/tuition/request"
+              className="inline-flex items-center justify-center rounded-xl bg-emerald-800 px-5 py-2.5 text-xs font-bold text-white hover:bg-emerald-900 sm:text-sm"
+            >
+              টিউটর খুঁজতে অনুরোধ পাঠান
+            </Link>
+          </div>
+        </div>
+
+        <form method="GET" action="/tutors" className="mt-6 flex flex-col gap-3 sm:flex-row">
+          {activeArea && <input type="hidden" name="area" value={activeArea} />}
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+            <input
+              name="q"
+              defaultValue={searchKeyword}
+              placeholder="নাম, বিশ্ববিদ্যালয় (RU/RUET/RMC) বা বিভাগ লিখে খুঁজুন…"
+              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-4 pl-10 text-sm focus:border-emerald-700 focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            className="rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 cursor-pointer"
           >
-            টিউটর খুঁজতে অনুরোধ পাঠান
+            খুঁজুন
+          </button>
+        </form>
+
+        <div className="mt-4 flex flex-wrap gap-2" aria-label="এলাকা ফিল্টার">
+          <Link
+            href={searchKeyword ? `/tutors?q=${encodeURIComponent(searchKeyword)}` : "/tutors"}
+            className={`inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors ${
+              !activeArea
+                ? "border-emerald-800 bg-emerald-800 text-white"
+                : "border-slate-200 bg-white text-slate-700 hover:border-emerald-700"
+            }`}
+          >
+            সব এলাকা
           </Link>
+          {rajshahiPrimaryAreas.map((area) => {
+            const selected = activeArea === area;
+            const href = searchKeyword
+              ? `/tutors?area=${encodeURIComponent(area)}&q=${encodeURIComponent(searchKeyword)}`
+              : `/tutors?area=${encodeURIComponent(area)}`;
+            return (
+              <Link
+                key={area}
+                href={href}
+                className={`inline-flex items-center gap-1 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  selected
+                    ? "border-emerald-800 bg-emerald-800 text-white"
+                    : "border-slate-200 bg-white text-slate-700 hover:border-emerald-700"
+                }`}
+              >
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                {rajshahiAreaLabels[area]}
+              </Link>
+            );
+          })}
         </div>
 
         {tutors.length === 0 ? (
           <section className="mx-auto mt-10 max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center">
-            <h2 className="text-lg font-bold text-slate-900">এখনো কোনো পাবলিক টিউটর প্রোফাইল প্রকাশিত হয়নি</h2>
+            <h2 className="text-lg font-bold text-slate-900">এই ফিল্টারে কোনো ভেরিফাইড টিউটর পাওয়া যায়নি</h2>
             <p className="mt-2 text-sm text-slate-600">
-              টিউটররা ভেরিফিকেশন সম্পন্ন করে পোর্টফোলিও চালু করলে এখানে দেখা যাবে।
+              টিউটররা আইডি ও লাইভ সেলফি ভেরিফিকেশন অনুমোদনের পর পোর্টফোলিও চালু করলে এখানে দেখা যাবে।
             </p>
+            {(activeArea || searchKeyword) && (
+              <Link
+                href="/tutors"
+                className="mt-4 inline-flex rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-900"
+              >
+                সব ফিল্টার রিসেট করুন
+              </Link>
+            )}
           </section>
         ) : (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tutors.map((tutor) => (
-              <article key={tutor.username} className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-                <div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">
-                    <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    ভেরিফাইড টিউটর
-                  </span>
-                  <h2 className="mt-3 text-lg font-bold text-slate-900">{tutor.fullName}</h2>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                    <GraduationCap className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-                    {tutor.institution}
-                    {tutor.department ? ` · ${tutor.department}` : ""}
-                  </p>
-                  {tutor.preferredAreas.length > 0 && (
-                    <p className="mt-3 flex items-start gap-1.5 text-xs text-slate-600">
-                      <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden="true" />
-                      {tutor.preferredAreas.map(getAreaLabel).join(", ")}
-                    </p>
-                  )}
-                  {tutor.preferredSubjects.length > 0 && (
-                    <p className="mt-2 text-xs text-slate-500">
-                      বিষয়: {tutor.preferredSubjects.slice(0, 5).join(", ")}
-                    </p>
-                  )}
-                </div>
-
-                <Link
-                  href={`/tutors/${tutor.username}`}
-                  className="mt-4 inline-flex items-center justify-center rounded-xl border border-emerald-800/20 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
-                >
-                  পোর্টফোলিও দেখুন
-                </Link>
-              </article>
-            ))}
-          </div>
+          <TutorDirectoryGrid tutors={tutors} />
         )}
       </main>
       <SiteFooter />

@@ -6,6 +6,11 @@ export function getApplicationCreditCost(): number {
   return Number.isSafeInteger(raw) && raw >= 0 ? raw : 0;
 }
 
+export function getMaxSelectedTutorsPerTuition(): number {
+  const raw = Number.parseInt(process.env.MAX_SELECTED_TUTORS_PER_TUITION ?? "1", 10);
+  return Number.isSafeInteger(raw) && raw >= 1 ? raw : 1;
+}
+
 export function getPaymentMerchantConfig() {
   return {
     bkashNumber: process.env.BKASH_MERCHANT_NUMBER?.trim() || null,

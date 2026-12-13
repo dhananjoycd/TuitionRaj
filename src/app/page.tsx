@@ -86,9 +86,13 @@ export default async function HomePage() {
                 <Search className="h-4 w-4 text-emerald-700" aria-hidden="true" />
                 টিউশন খুঁজুন
               </Link>
-              <span className="text-xs font-medium text-slate-500">
-                টিউটরদের জন্য — রাজশাহীর চলমান টিউশনগুলো দেখুন
-              </span>
+              <Link
+                href="/tutors"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-800 shadow-xs transition-colors hover:border-emerald-700 hover:text-emerald-900 sm:w-auto sm:text-base"
+              >
+                <BadgeCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                ভেরিফাইড টিউটর তুলনা করুন
+              </Link>
             </div>
           </div>
         </section>
@@ -212,7 +216,7 @@ export default async function HomePage() {
                 <div className="mt-4 flex flex-wrap gap-3 text-xs font-semibold sm:text-sm">
                   <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-white">
                     <Globe className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-                    <code className="font-mono text-emerald-200">username.tuitionraj.com</code>
+                    <code className="font-mono text-emerald-200">tuitionraj.com/username</code>
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-white">
                     <BadgeCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />

@@ -43,11 +43,17 @@ export async function SiteHeader() {
           <Link className="transition-colors hover:text-emerald-800" href="/#live-tuitions">
             লাইভ টিউশন
           </Link>
+          <Link className="transition-colors hover:text-emerald-800" href="/tutors">
+            ভেরিফাইড টিউটর
+          </Link>
           <Link className="transition-colors hover:text-emerald-800" href="/#how-it-works">
             কাজের ধাপ
           </Link>
           <Link className="transition-colors hover:text-emerald-800" href="/#areas">
             এলাকাসমূহ
+          </Link>
+          <Link className="transition-colors hover:text-emerald-800" href="/track">
+            অনুরোধ ট্র্যাক
           </Link>
         </nav>
 

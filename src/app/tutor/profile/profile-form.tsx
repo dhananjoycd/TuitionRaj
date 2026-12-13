@@ -8,6 +8,7 @@ import { rajshahiAreaLabels, rajshahiPrimaryAreas } from "@/lib/areas";
 
 const initialState: TutorActionState = { status: "idle" };
 const classOptions = ["১ম–৫ম শ্রেণি", "৬ষ্ঠ–৮ম শ্রেণি", "৯ম–১০ম শ্রেণি", "একাদশ–দ্বাদশ", "বিশ্ববিদ্যালয় ভর্তি"];
+const teachingModes = ["হোম টিউশন", "অনলাইন", "উভয়ই"];
 
 interface ProfileFormProps {
   initial: {
@@ -15,6 +16,13 @@ interface ProfileFormProps {
     institution: string;
     department: string;
     academicYear: string;
+    headline: string;
+    experienceYears: number;
+    expectedSalaryMin: number | null;
+    teachingMode: string;
+    sscBackground: string;
+    hscBackground: string;
+    achievements: string[];
     bio: string;
     preferredAreas: string[];
     preferredSubjects: string[];
@@ -32,7 +40,7 @@ function SaveButton() {
       className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-800 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60 cursor-pointer"
     >
       <Save className="h-4 w-4" aria-hidden="true" />
-      {pending ? "সংরক্ষণ হচ্ছে…" : "প্রোফাইল সংরক্ষণ করুন"}
+      {pending ? "সংরক্ষণ হচ্ছে…" : "প্রোফাইল ও যোগ্যতা সংরক্ষণ করুন"}
     </button>
   );
 }
@@ -55,6 +63,20 @@ export function TutorProfileForm({ initial }: ProfileFormProps) {
         </div>
       )}
 
+      <div>
+        <label htmlFor="headline" className="mb-1.5 block text-sm font-semibold text-slate-800">
+          পেশাগত শিরোনাম (Headline)
+        </label>
+        <input
+          id="headline"
+          name="headline"
+          maxLength={120}
+          defaultValue={initial.headline}
+          placeholder="যেমন: RUET CSE • HSC পদার্থবিজ্ঞান ও উচ্চতর গণিত স্পেশালিস্ট"
+          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+        />
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="fullName" className="mb-1.5 block text-sm font-semibold text-slate-800">পূর্ণ নাম *</label>
@@ -71,6 +93,34 @@ export function TutorProfileForm({ initial }: ProfileFormProps) {
         <div>
           <label htmlFor="academicYear" className="mb-1.5 block text-sm font-semibold text-slate-800">বর্ষ / সেমিস্টার / ডিগ্রি</label>
           <input id="academicYear" name="academicYear" maxLength={60} defaultValue={initial.academicYear} placeholder="যেমন: ৩য় বর্ষ / স্নাতকোত্তর" className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label htmlFor="sscBackground" className="mb-1.5 block text-sm font-semibold text-slate-800">এসএসসি (SSC) ফলাফল ও স্কুল</label>
+          <input id="sscBackground" name="sscBackground" maxLength={140} defaultValue={initial.sscBackground} placeholder="যেমন: GPA 5.00 (বিজ্ঞান) — রাজশাহী কলেজিয়েট স্কুল" className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label htmlFor="hscBackground" className="mb-1.5 block text-sm font-semibold text-slate-800">এইচএসসি (HSC) ফলাফল ও কলেজ</label>
+          <input id="hscBackground" name="hscBackground" maxLength={140} defaultValue={initial.hscBackground} placeholder="যেমন: GPA 5.00 (বিজ্ঞান) — রাজশাহী কলেজ" className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm" />
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <label htmlFor="experienceYears" className="mb-1.5 block text-sm font-semibold text-slate-800">পড়ানোর অভিজ্ঞতা (বছর)</label>
+          <input id="experienceYears" name="experienceYears" type="number" min={0} max={40} defaultValue={initial.experienceYears} className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label htmlFor="expectedSalaryMin" className="mb-1.5 block text-sm font-semibold text-slate-800">ন্যূনতম মাসিক সম্মানী (টাকা)</label>
+          <input id="expectedSalaryMin" name="expectedSalaryMin" type="number" min={500} max={100000} defaultValue={initial.expectedSalaryMin ?? ""} placeholder="যেমন: 4000" className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label htmlFor="teachingMode" className="mb-1.5 block text-sm font-semibold text-slate-800">পড়ানোর মাধ্যম</label>
+          <select id="teachingMode" name="teachingMode" defaultValue={initial.teachingMode} className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm">
+            <option value="">নির্বাচন করুন</option>
+            {teachingModes.map((mode) => (
+              <option key={mode} value={mode}>{mode}</option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -156,14 +206,28 @@ export function TutorProfileForm({ initial }: ProfileFormProps) {
       </fieldset>
 
       <div>
-        <label htmlFor="bio" className="mb-1.5 block text-sm font-semibold text-slate-800">অভিজ্ঞতা ও পরিচিতি</label>
+        <label htmlFor="achievementsText" className="mb-1.5 block text-sm font-semibold text-slate-800">
+          বিশেষ অর্জন ও দক্ষতা (প্রতি লাইনে একটি করে লিখুন)
+        </label>
+        <textarea
+          id="achievementsText"
+          name="achievementsText"
+          rows={3}
+          defaultValue={initial.achievements.join("\n")}
+          placeholder={"যেমন:\nPhysics Olympiad আঞ্চলিক চ্যাম্পিয়ন\nগত ২ বছরে ৪ জন শিক্ষার্থী বুয়েট/রুয়েটে ভর্তির সুযোগ পেয়েছে"}
+          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="bio" className="mb-1.5 block text-sm font-semibold text-slate-800">পড়ানোর পদ্ধতি ও পরিচিতি</label>
         <textarea
           id="bio"
           name="bio"
           rows={4}
           maxLength={600}
           defaultValue={initial.bio}
-          placeholder="আপনার পড়ানোর অভিজ্ঞতা ও পদ্ধতি সম্পর্কে সংক্ষেপে লিখুন (মোবাইল নম্বর লিখবেন না)।"
+          placeholder="আপনার পড়ানোর অভিজ্ঞতা, সাপ্তাহিক পরীক্ষা ও পদ্ধতি সম্পর্কে লিখুন (মোবাইল নম্বর লিখবেন না)।"
           className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
         />
       </div>
@@ -176,8 +240,8 @@ export function TutorProfileForm({ initial }: ProfileFormProps) {
           className="mt-1 h-4 w-4 accent-emerald-800"
         />
         <span className="text-sm text-slate-700">
-          <strong className="block text-slate-900">পাবলিক পোর্টফোলিও প্রদর্শন চালু রাখুন</strong>
-          ভেরিফিকেশন অনুমোদিত হলে শুধুমাত্র আপনার নাম, শিক্ষাগত তথ্য, অভিজ্ঞতা ও পছন্দের এলাকা পাবলিক পোর্টফোলিওতে দেখা যাবে। আপনার ফোন নম্বর ও আইডি নথি গোপন থাকবে।
+          <strong className="block text-slate-900">ভেরিফিকেশনের পর পাবলিক পোর্টফোলিও ও তুলনা তালিকা চালু রাখুন</strong>
+          আপনার আইডি ও লাইভ সেলফি ভেরিফাইড হলে অভিভাবকরা আপনার প্রোফাইল ও যোগ্যতা যাচাই করতে ও অন্য টিউটরের সাথে তুলনা করতে পারবেন। আপনার মোবাইল নম্বর ও প্রাইভেট আইডি নথি গোপন থাকবে।
         </span>
       </label>
 

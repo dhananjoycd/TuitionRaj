@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import { UserRole } from "@/generated/prisma/client";
 import { auth } from "@/auth";
 import { getPrisma } from "@/lib/prisma";
-import { readPrivateVerificationFile } from "@/lib/storage/private-storage";
+import { getShortLivedPrivateSignedUrl, readPrivateVerificationFile } from "@/lib/storage/private-storage";
 
 export const runtime = "nodejs";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ docId: string }> },
 ) {
   const session = await auth();
@@ -46,6 +46,26 @@ export async function GET(
   });
   if (!doc) {
     return NextResponse.json({ message: "Not found" }, { status: 404 });
+  }
+
+  const url = new URL(request.url);
+  const preferSigned = url.searchParams.get("mode") === "signed";
+  if (preferSigned) {
+    const signedUrl = await getShortLivedPrivateSignedUrl(doc.storageKey);
+    if (signedUrl) {
+      await prisma.adminAuditLog.create({
+        data: {
+          actorId: reviewer.id,
+          action: "VIEW_TUTOR_VERIFICATION_DOCUMENT_SIGNED",
+          resourceType: "TUTOR_VERIFICATION_DOCUMENT",
+          resourceId: doc.id,
+        },
+      });
+      return NextResponse.redirect(signedUrl, {
+        status: 307,
+        headers: { "Cache-Control": "no-store, private" },
+      });
+    }
   }
 
   let fileBytes: Buffer;

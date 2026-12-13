@@ -2,10 +2,11 @@
 
 import { headers } from "next/headers";
 import { Prisma } from "@/generated/prisma/client";
-import { getPrisma } from "@/lib/prisma";
-import { guardianRequestSchema } from "@/lib/guardian-requests/schema";
-import { createRequestReference } from "@/lib/guardian-requests/reference";
+import { resolveClientIdentity } from "@/lib/client-ip";
 import { consumeGuardianRequestLimit } from "@/lib/guardian-requests/rate-limit";
+import { createRequestReference } from "@/lib/guardian-requests/reference";
+import { guardianRequestSchema } from "@/lib/guardian-requests/schema";
+import { getPrisma } from "@/lib/prisma";
 
 export type GuardianRequestActionState =
   | { status: "idle" }
@@ -25,6 +26,7 @@ export async function submitGuardianRequest(
     submissionKey: formData.get("submissionKey"),
     guardianName: formData.get("guardianName"),
     contactPhone: formData.get("contactPhone"),
+    exactAddress: formData.get("exactAddress"),
     classLevel: formData.get("classLevel"),
     curriculum: formData.get("curriculum"),
     subjects: formData.getAll("subjects"),
@@ -33,6 +35,7 @@ export async function submitGuardianRequest(
     scheduleDetails: formData.get("scheduleDetails"),
     budgetRange: formData.get("budgetRange"),
     additionalNotes: formData.get("additionalNotes"),
+    requestedTutorUsername: formData.get("requestedTutorUsername"),
   });
 
   if (!parsed.success) {
@@ -53,37 +56,43 @@ export async function submitGuardianRequest(
   }
 
   const headerList = await headers();
-  const clientAddress = headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const clientAddress = resolveClientIdentity(headerList);
 
-  try {
-    const allowed = await consumeGuardianRequestLimit(clientAddress);
-    if (!allowed) {
-      return { status: "error", message: "এখন অনেক অনুরোধ জমা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।" };
-    }
+  const allowed = await consumeGuardianRequestLimit(clientAddress);
+  if (!allowed) {
+    return { status: "error", message: "এখন অনেক অনুরোধ জমা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।" };
+  }
 
-    const request = await prisma.guardianRequest.create({
-      data: {
-        ...parsed.data,
-        referenceCode: createRequestReference(),
-        guardianName: parsed.data.guardianName || null,
-        curriculum: parsed.data.curriculum || null,
-        scheduleDetails: parsed.data.scheduleDetails || null,
-        budgetRange: parsed.data.budgetRange || null,
-        additionalNotes: parsed.data.additionalNotes || null,
-      },
-      select: { referenceCode: true },
-    });
-
-    return { status: "success", referenceCode: request.referenceCode };
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      const duplicate = await prisma.guardianRequest.findUnique({
-        where: { submissionKey: parsed.data.submissionKey },
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const request = await prisma.guardianRequest.create({
+        data: {
+          ...parsed.data,
+          referenceCode: createRequestReference(),
+          guardianName: parsed.data.guardianName || null,
+          exactAddress: parsed.data.exactAddress || null,
+          curriculum: parsed.data.curriculum || null,
+          scheduleDetails: parsed.data.scheduleDetails || null,
+          budgetRange: parsed.data.budgetRange || null,
+          additionalNotes: parsed.data.additionalNotes || null,
+          requestedTutorUsername: parsed.data.requestedTutorUsername || null,
+        },
         select: { referenceCode: true },
       });
-      if (duplicate) return { status: "success", referenceCode: duplicate.referenceCode };
-    }
 
-    return { status: "error", message: "অনুরোধ জমা হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।" };
+      return { status: "success", referenceCode: request.referenceCode };
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const duplicate = await prisma.guardianRequest.findUnique({
+          where: { submissionKey: parsed.data.submissionKey },
+          select: { referenceCode: true },
+        });
+        if (duplicate) return { status: "success", referenceCode: duplicate.referenceCode };
+        continue;
+      }
+      return { status: "error", message: "অনুরোধ জমা হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।" };
+    }
   }
+
+  return { status: "error", message: "অনুরোধ জমা হয়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।" };
 }

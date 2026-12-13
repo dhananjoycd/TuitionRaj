@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseTuitionDraftWithFallback } from "@/lib/ai/gemini-tuition-parser";
+import { resolveClientIdentity } from "@/lib/client-ip";
 import { consumeScopedRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const address = resolveClientIdentity(request.headers);
   const allowed = await consumeScopedRateLimit("tuition-parse", address, 20, 15 * 60 * 1000);
   if (!allowed) {
     return NextResponse.json(

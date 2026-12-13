@@ -5,6 +5,7 @@ import { compare } from "bcryptjs";
 import { z } from "zod";
 import { UserRole } from "@/generated/prisma/client";
 import { consumeAdminLoginAttempt } from "@/lib/admin-auth";
+import { resolveClientIdentity } from "@/lib/client-ip";
 import { decryptMfaSecret, verifyTotp } from "@/lib/mfa";
 import { getPrisma } from "@/lib/prisma";
 import { consumeScopedRateLimit } from "@/lib/rate-limit";
@@ -44,7 +45,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const credentials = adminCredentialsSchema.safeParse(rawCredentials);
         if (!credentials.success) return null;
 
-        const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+        const address = resolveClientIdentity(request.headers);
         const prisma = getPrisma();
         const allowed = await consumeAdminLoginAttempt(credentials.data.email, address);
         if (!allowed) return null;
@@ -97,7 +98,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const credentials = tutorCredentialsSchema.safeParse(rawCredentials);
         if (!credentials.success) return null;
 
-        const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+        const address = resolveClientIdentity(request.headers);
         const allowed = await consumeScopedRateLimit(
           "tutor-login",
           `${credentials.data.email.toLowerCase()}:${address}`,

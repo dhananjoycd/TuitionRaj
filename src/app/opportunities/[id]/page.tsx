@@ -9,6 +9,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getAreaLabel } from "@/lib/areas";
 import { getPrisma } from "@/lib/prisma";
+import { getTutorApplicationStatusInfo } from "@/lib/status-labels";
 import { getApplicationCreditCost } from "@/lib/wallet/ledger";
 
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ export default async function OpportunityDetailPage({
       scheduleDays: true,
       scheduleDetails: true,
       budgetRange: true,
+      creditCost: true,
       createdAt: true,
     },
   });
@@ -50,7 +52,11 @@ export default async function OpportunityDetailPage({
 
   const session = await auth();
   let tutorVerificationStatus: string | null = null;
-  let existingApplicationStatus: string | null = null;
+  let existingApplication: {
+    status: "APPLIED" | "UNDER_REVIEW" | "SHORTLISTED" | "SELECTED" | "REJECTED" | "WITHDRAWN" | "CANCELLED" | "TUTOR_WITHDRAWN" | "TUITION_CANCELLED";
+    creditsReserved: number;
+    contactUnlockedAt: Date | null;
+  } | null = null;
 
   if (session?.user?.id && session.user.role === UserRole.TUTOR) {
     const [profile, existingApp] = await Promise.all([
@@ -65,14 +71,24 @@ export default async function OpportunityDetailPage({
             tutorUserId: session.user.id,
           },
         },
-        select: { status: true },
+        select: { status: true, creditsReserved: true, contactUnlockedAt: true },
       }),
     ]);
     tutorVerificationStatus = profile?.verificationStatus ?? null;
-    existingApplicationStatus = existingApp?.status ?? null;
+    existingApplication = existingApp ?? null;
   }
 
-  const creditCost = getApplicationCreditCost();
+  const creditCost =
+    tuition.creditCost !== null && tuition.creditCost >= 0
+      ? tuition.creditCost
+      : getApplicationCreditCost();
+  const existingStatusInfo = existingApplication
+    ? getTutorApplicationStatusInfo(
+        existingApplication.status,
+        existingApplication.creditsReserved,
+        existingApplication.status === "SELECTED" || existingApplication.contactUnlockedAt !== null,
+      )
+    : null;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -148,11 +164,11 @@ export default async function OpportunityDetailPage({
                   টিউটর লগইন করুন
                 </Link>
               </div>
-            ) : existingApplicationStatus ? (
+            ) : existingStatusInfo ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-950">
                 <span className="inline-flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-emerald-700" aria-hidden="true" />
-                  আপনি ইতিমধ্যে আবেদন করেছেন (অবস্থা: {existingApplicationStatus})
+                  <span>{existingStatusInfo.description}</span>
                 </span>
                 <Link href="/tutor/applications" className="text-xs font-bold text-emerald-800 underline">
                   আমার আবেদনগুলো দেখুন

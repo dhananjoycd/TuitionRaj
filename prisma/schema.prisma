@@ -37,6 +37,14 @@ enum ApplicationStatus {
   REJECTED
   WITHDRAWN
   CANCELLED
+  TUTOR_WITHDRAWN
+  TUITION_CANCELLED
+}
+
+enum TelegramDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
 }
 
 enum WalletTransactionType {
@@ -71,13 +79,15 @@ model User {
   lastMfaCounter      BigInt?
   permissions         AdminPermissionGrant[]
   auditEvents         AdminAuditLog[]
-  contactedRequests   GuardianRequest[]      @relation("GuardianRequestContactedBy")
-  tutorProfile        TutorProfile?
-  verifiedTutors      TutorProfile[]         @relation("TutorVerifiedBy")
-  tuitionApplications TuitionApplication[]
-  walletAccount       WalletAccount?
-  paymentSubmissions  PaymentSubmission[]    @relation("TutorPaymentSubmissions")
-  reviewedPayments    PaymentSubmission[]    @relation("PaymentReviewedBy")
+  contactedRequests      GuardianRequest[]      @relation("GuardianRequestContactedBy")
+  tutorProfile           TutorProfile?
+  verifiedTutors         TutorProfile[]         @relation("TutorVerifiedBy")
+  tuitionApplications    TuitionApplication[]
+  unlockedContacts       TuitionApplication[]   @relation("ApplicationContactUnlockedBy")
+  walletAccount          WalletAccount?
+  paymentSubmissions     PaymentSubmission[]    @relation("TutorPaymentSubmissions")
+  reviewedPayments       PaymentSubmission[]    @relation("PaymentReviewedBy")
+  passwordResetTokens    PasswordResetToken[]
   createdAt           DateTime               @default(now())
   updatedAt           DateTime               @updatedAt
 }
@@ -94,26 +104,37 @@ model AdminPermissionGrant {
 }
 
 model GuardianRequest {
-  id                 String                @id @default(cuid())
-  referenceCode      String                @unique
-  submissionKey      String                @unique
-  guardianName       String?
-  contactPhone       String
-  classLevel         String
-  curriculum         String?
-  subjects           String[]
-  area               String
-  scheduleDays       String[]
-  scheduleDetails    String?
-  budgetRange        String?
-  additionalNotes    String?
-  adminContactedAt   DateTime?
-  adminContactedById String?
-  adminContactedBy   User?                 @relation("GuardianRequestContactedBy", fields: [adminContactedById], references: [id], onDelete: SetNull)
-  status             GuardianRequestStatus @default(PENDING_REVIEW)
-  applications       TuitionApplication[]
-  createdAt          DateTime              @default(now())
-  updatedAt          DateTime              @updatedAt
+  id                     String                 @id @default(cuid())
+  referenceCode          String                 @unique
+  submissionKey          String                 @unique
+  guardianName           String?
+  contactPhone           String
+  exactAddress           String?
+  classLevel             String
+  curriculum             String?
+  subjects               String[]
+  area                   String
+  scheduleDays           String[]
+  scheduleDetails        String?
+  budgetRange            String?
+  additionalNotes        String?
+  requestedTutorUsername String?
+  creditCost             Int?
+  maxSelectedTutors      Int                    @default(1)
+  moderationNote         String?
+  guardianEditNote       String?
+  telegramDeliveryStatus TelegramDeliveryStatus @default(PENDING)
+  telegramLastError      String?
+  telegramAttemptedAt    DateTime?
+  telegramMessageId      String?
+  adminContactedAt       DateTime?
+  adminContactedById     String?
+  adminContactedBy       User?                  @relation("GuardianRequestContactedBy", fields: [adminContactedById], references: [id], onDelete: SetNull)
+  status                 GuardianRequestStatus  @default(PENDING_REVIEW)
+  applications           TuitionApplication[]
+  reviews                TutorReview[]
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
 
   @@index([status, createdAt])
 }
@@ -127,6 +148,14 @@ model TutorProfile {
   institution        String
   department         String?
   academicYear       String?
+  profilePhotoKey    String?
+  headline           String?
+  experienceYears    Int                         @default(0)
+  expectedSalaryMin  Int?
+  teachingMode       String?
+  sscBackground      String?
+  hscBackground      String?
+  achievements       String[]                    @default([])
   bio                String?
   preferredAreas     String[]
   preferredSubjects  String[]
@@ -139,6 +168,7 @@ model TutorProfile {
   user               User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
   verifiedBy         User?                       @relation("TutorVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
   documents          TutorVerificationDocument[]
+  reviews            TutorReview[]
   createdAt          DateTime                    @default(now())
   updatedAt          DateTime                    @updatedAt
 
@@ -161,16 +191,20 @@ model TutorVerificationDocument {
 }
 
 model TuitionApplication {
-  id                String            @id @default(cuid())
-  guardianRequestId String
-  tutorUserId       String
-  coverNote         String?
-  creditsReserved   Int               @default(0)
-  status            ApplicationStatus @default(APPLIED)
-  guardianRequest   GuardianRequest   @relation(fields: [guardianRequestId], references: [id], onDelete: Cascade)
-  tutorUser         User              @relation(fields: [tutorUserId], references: [id], onDelete: Cascade)
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @updatedAt
+  id                  String            @id @default(cuid())
+  guardianRequestId   String
+  tutorUserId         String
+  coverNote           String?
+  creditsReserved     Int               @default(0)
+  status              ApplicationStatus @default(APPLIED)
+  reviewNote          String?
+  contactUnlockedAt   DateTime?
+  contactUnlockedById String?
+  guardianRequest     GuardianRequest   @relation(fields: [guardianRequestId], references: [id], onDelete: Cascade)
+  tutorUser           User              @relation(fields: [tutorUserId], references: [id], onDelete: Cascade)
+  contactUnlockedBy   User?             @relation("ApplicationContactUnlockedBy", fields: [contactUnlockedById], references: [id], onDelete: SetNull)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   @@unique([guardianRequestId, tutorUserId])
   @@index([tutorUserId, createdAt])
@@ -211,6 +245,7 @@ model WalletLedgerEntry {
 model PaymentSubmission {
   id               String                  @id @default(cuid())
   tutorUserId      String
+  packageId        String?
   channel          PaymentChannel
   amountBdt        Int
   creditsRequested Int
@@ -218,6 +253,8 @@ model PaymentSubmission {
   trxId            String
   status           PaymentSubmissionStatus @default(PENDING_REVIEW)
   reviewNote       String?
+  issueNote        String?
+  issueReportedAt  DateTime?
   reviewedById     String?
   reviewedAt       DateTime?
   tutorUser        User                    @relation("TutorPaymentSubmissions", fields: [tutorUserId], references: [id], onDelete: Restrict)
@@ -236,11 +273,42 @@ model AdminAuditLog {
   action       String
   resourceType String
   resourceId   String
+  details      String?
   user         User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
   createdAt    DateTime @default(now())
 
   @@index([resourceType, resourceId, createdAt])
   @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model TutorReview {
+  id                String           @id @default(cuid())
+  tutorProfileId    String
+  guardianRequestId String?
+  reviewerName      String
+  rating            Int
+  comment           String
+  isPublished       Boolean          @default(true)
+  createdById       String?
+  createdAt         DateTime         @default(now())
+  tutorProfile      TutorProfile     @relation(fields: [tutorProfileId], references: [id], onDelete: Cascade)
+  guardianRequest   GuardianRequest? @relation(fields: [guardianRequestId], references: [id], onDelete: SetNull)
+
+  @@index([tutorProfileId, isPublished, createdAt])
 }
 
 model RequestRateLimit {
