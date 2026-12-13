@@ -1,15 +1,11 @@
 import { randomInt } from "node:crypto";
-
-const SAFE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+export { normalizeDigits, normalizeTuitionCode } from "@/lib/guardian-requests/code-format";
 
 /**
- * Generates a short, human-readable tracking reference code (e.g., TR-8492KP)
- * using crypto.randomInt over an unambiguous 32-character alphabet (~1.07 billion codes).
+ * Generates an easy, human-readable 6-digit tuition tracking code (e.g., TR-482915)
+ * using crypto.randomInt (900,000 combinations, no ambiguous letters on phone calls).
  */
 export function createRequestReference(): string {
-  let suffix = "";
-  for (let i = 0; i < 6; i += 1) {
-    suffix += SAFE_ALPHABET[randomInt(0, SAFE_ALPHABET.length)];
-  }
-  return `TR-${suffix}`;
+  const numericCode = randomInt(100000, 1000000);
+  return `TR-${numericCode}`;
 }

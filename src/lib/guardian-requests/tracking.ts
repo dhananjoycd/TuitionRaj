@@ -1,6 +1,7 @@
 import "server-only";
 import { GuardianRequestStatus, Prisma } from "@/generated/prisma/client";
 import { getAreaLabel } from "@/lib/areas";
+import { normalizeDigits, normalizeTuitionCode } from "@/lib/guardian-requests/code-format";
 import { getPrisma } from "@/lib/prisma";
 import { releaseHeldApplicationsForTuitionTx } from "@/lib/wallet/applications";
 
@@ -29,8 +30,8 @@ export async function lookupGuardianRequestForTracking(input: {
   referenceCode: string;
   phoneLast4: string;
 }): Promise<TrackedGuardianRequestDto | null> {
-  const code = input.referenceCode.trim().toUpperCase();
-  const last4 = input.phoneLast4.trim();
+  const code = normalizeTuitionCode(input.referenceCode);
+  const last4 = normalizeDigits(input.phoneLast4).trim();
 
   if (!/^TR-[A-Z0-9-]{4,24}$/.test(code) || !/^\d{4}$/.test(last4)) {
     return null;
@@ -90,8 +91,8 @@ export async function submitGuardianEditRequest(input: {
   phoneLast4: string;
   editNote: string;
 }): Promise<{ ok: boolean; reason?: string }> {
-  const code = input.referenceCode.trim().toUpperCase();
-  const last4 = input.phoneLast4.trim();
+  const code = normalizeTuitionCode(input.referenceCode);
+  const last4 = normalizeDigits(input.phoneLast4).trim();
   const note = input.editNote.trim().slice(0, 500);
 
   if (!/^TR-[A-Z0-9-]{4,24}$/.test(code) || !/^\d{4}$/.test(last4) || note.length < 3) {
@@ -123,8 +124,8 @@ export async function cancelGuardianRequestByTracking(input: {
   referenceCode: string;
   phoneLast4: string;
 }): Promise<{ ok: boolean; releasedApplications: number; reason?: string }> {
-  const code = input.referenceCode.trim().toUpperCase();
-  const last4 = input.phoneLast4.trim();
+  const code = normalizeTuitionCode(input.referenceCode);
+  const last4 = normalizeDigits(input.phoneLast4).trim();
 
   if (!/^TR-[A-Z0-9-]{4,24}$/.test(code) || !/^\d{4}$/.test(last4)) {
     return { ok: false, releasedApplications: 0, reason: "INVALID_INPUT" };

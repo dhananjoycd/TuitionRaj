@@ -3,13 +3,14 @@
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
-import { CheckCircle2, LifeBuoy, Search, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, Hash, LifeBuoy, Search, ShieldCheck, XCircle } from "lucide-react";
 import {
   cancelTrackedRequest,
   lookupTrackedRequest,
   requestTrackedEdit,
   type TrackActionState,
 } from "@/app/track/actions";
+import { CopyCodeButton } from "@/components/copy-code-button";
 import { publicSupportLinks } from "@/lib/public-links";
 import { guardianRequestStatusLabels } from "@/lib/status-labels";
 
@@ -47,7 +48,7 @@ export function TrackRequestClient({ initialCode = "" }: { initialCode?: string 
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-8">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           লগইন ছাড়াই নিরাপদ অনুরোধ ট্র্যাকিং
@@ -62,15 +63,16 @@ export function TrackRequestClient({ initialCode = "" }: { initialCode?: string 
         <form action={lookupAction} className="mt-5 grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="referenceCode" className="mb-1.5 block text-sm font-semibold text-slate-800">
-              ট্র্যাকিং কোড *
+              টিউশন / ট্র্যাকিং কোড *
             </label>
             <input
               id="referenceCode"
               name="referenceCode"
               required
               defaultValue={activeCode}
-              placeholder="যেমন: TR-8492KP"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm uppercase focus:border-emerald-700 focus:outline-none"
+              placeholder="যেমন: TR-482915 বা 482915"
+              autoCapitalize="characters"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base uppercase tabular-nums focus:border-emerald-700 focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -87,7 +89,7 @@ export function TrackRequestClient({ initialCode = "" }: { initialCode?: string 
               minLength={4}
               defaultValue={activeLast4}
               placeholder="যেমন: 5678"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm focus:border-emerald-700 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-base focus:border-emerald-700 focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -110,7 +112,7 @@ export function TrackRequestClient({ initialCode = "" }: { initialCode?: string 
       </section>
 
       {tracked && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-8">
           {(() => {
             const statusMeta = guardianRequestStatusLabels[tracked.status];
             const canModify = tracked.status !== "CLOSED" && tracked.status !== "REJECTED";
@@ -124,9 +126,15 @@ export function TrackRequestClient({ initialCode = "" }: { initialCode?: string 
                     <h2 className="mt-2 text-xl font-bold text-slate-900">
                       {tracked.classLevel} · {tracked.areaLabel}
                     </h2>
-                    <p className="text-xs font-mono text-slate-500">কোড: {tracked.referenceCode}</p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-xs font-bold text-slate-700 tabular-nums">
+                        <Hash className="h-3 w-3 text-emerald-700" aria-hidden="true" />
+                        টিউশন কোড: {tracked.referenceCode}
+                      </span>
+                      <CopyCodeButton code={tracked.referenceCode} label="কপি" compact />
+                    </div>
                   </div>
-                  <div className="text-right text-xs text-slate-500">
+                  <div className="text-left text-xs text-slate-500 sm:text-right">
                     <p>আবেদনকারী টিউটর: {tracked.applicationCount} জন</p>
                     {tracked.hasSelectedTutor && (
                       <p className="mt-1 font-bold text-emerald-800">টিউটর নির্বাচিত হয়েছে</p>
@@ -183,12 +191,13 @@ export function TrackRequestClient({ initialCode = "" }: { initialCode?: string 
                       <h3 className="text-sm font-bold text-slate-900">তথ্য সংশোধন বা বাড়তি নোট পাঠান</h3>
                       <textarea
                         name="editNote"
+                        lang="bn"
                         required
                         minLength={5}
                         maxLength={500}
                         rows={2}
                         placeholder="যেমন: সময় বিকেল ৫টার বদলে সন্ধ্যা ৬টা হলে ভালো হয়"
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 sm:text-xs"
                       />
                       <button
                         type="submit"

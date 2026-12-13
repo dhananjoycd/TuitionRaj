@@ -153,10 +153,10 @@ export default async function AdminRequestsPage({
 
         <form method="GET" action="/admin/requests" className="form-card" style={{ padding: 16, marginBottom: 20 }}>
           <input type="hidden" name="status" value={activeStatus} />
-          <div className="field-grid" style={{ gridTemplateColumns: "2fr 1fr auto", alignItems: "end" }}>
+          <div className="filter-grid-3">
             <div className="field">
               <label htmlFor="req-search">খুঁজুন (কোড, ফোন, শ্রেণি বা নাম)</label>
-              <input id="req-search" className="control" name="q" defaultValue={search} placeholder="যেমন: TR-8492 অথবা 017..." />
+              <input id="req-search" className="control" name="q" defaultValue={search} placeholder="যেমন: TR-482915 বা 017..." />
             </div>
             <div className="field">
               <label htmlFor="req-area">এলাকা</label>
@@ -250,7 +250,7 @@ export default async function AdminRequestsPage({
 
                     <form action={moderateGuardianRequest} style={{ display: "grid", gap: 10, borderTop: "1px solid var(--line)", paddingTop: 12 }}>
                       <input type="hidden" name="requestId" value={request.id} />
-                      <div className="field-grid" style={{ gridTemplateColumns: "2fr 1fr" }}>
+                      <div className="moderate-grid">
                         <input
                           className="control"
                           name="moderationNote"

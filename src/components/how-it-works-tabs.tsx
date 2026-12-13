@@ -73,7 +73,7 @@ export function HowItWorksTabs() {
             aria-selected={activeTab === "guardian"}
             aria-controls="panel-how-it-works"
             onClick={() => setActiveTab("guardian")}
-            className={`rounded-xl px-4 py-2.5 text-sm font-bold transition-all cursor-pointer sm:px-6 ${
+            className={`rounded-xl px-3 py-2 text-xs font-bold transition-all cursor-pointer sm:px-6 sm:py-2.5 sm:text-sm ${
               activeTab === "guardian"
                 ? "bg-emerald-800 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
@@ -88,7 +88,7 @@ export function HowItWorksTabs() {
             aria-selected={activeTab === "tutor"}
             aria-controls="panel-how-it-works"
             onClick={() => setActiveTab("tutor")}
-            className={`rounded-xl px-4 py-2.5 text-sm font-bold transition-all cursor-pointer sm:px-6 ${
+            className={`rounded-xl px-3 py-2 text-xs font-bold transition-all cursor-pointer sm:px-6 sm:py-2.5 sm:text-sm ${
               activeTab === "tutor"
                 ? "bg-emerald-800 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900"

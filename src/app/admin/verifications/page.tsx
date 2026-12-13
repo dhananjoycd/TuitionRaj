@@ -140,7 +140,7 @@ export default async function AdminVerificationsPage({
 
         <form method="GET" action="/admin/verifications" className="form-card" style={{ padding: 16, marginBottom: 20 }}>
           <input type="hidden" name="status" value={activeStatus} />
-          <div className="field-grid" style={{ gridTemplateColumns: "2fr 1fr auto", alignItems: "end" }}>
+          <div className="filter-grid-3">
             <div className="field">
               <label htmlFor="ver-search">খুঁজুন (নাম, ইউজারনেম, প্রতিষ্ঠান, ইমেইল)</label>
               <input id="ver-search" className="control" name="q" defaultValue={search} placeholder="যেমন: rahim অথবা RUET" />
@@ -209,7 +209,7 @@ export default async function AdminVerificationsPage({
                                   <img
                                     src={`/api/admin/verification/${doc.id}`}
                                     alt={label}
-                                    style={{ width: 180, height: 140, objectFit: "cover", borderRadius: 8, display: "block", marginBottom: 8 }}
+                                    style={{ width: "100%", maxWidth: 180, height: 140, objectFit: "cover", borderRadius: 8, display: "block", marginBottom: 8 }}
                                   />
                                 )}
                                 <a

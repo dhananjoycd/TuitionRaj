@@ -140,10 +140,10 @@ export default async function AdminApplicationsPage({
 
         <form method="GET" action="/admin/applications" className="form-card" style={{ padding: 16, marginBottom: 20 }}>
           <input type="hidden" name="status" value={activeStatus} />
-          <div className="field-grid" style={{ gridTemplateColumns: "2fr 1fr auto", alignItems: "end" }}>
+          <div className="filter-grid-3">
             <div className="field">
               <label htmlFor="app-search">খুঁজুন (টিউশন কোড, টিউটরের নাম বা ইউজারনেম)</label>
-              <input id="app-search" className="control" name="q" defaultValue={search} placeholder="যেমন: TR-8492 অথবা rahim" />
+              <input id="app-search" className="control" name="q" defaultValue={search} placeholder="যেমন: TR-482915 বা rahim" />
             </div>
             <div className="field">
               <label htmlFor="app-area">এলাকা</label>

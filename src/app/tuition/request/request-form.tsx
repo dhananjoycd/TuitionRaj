@@ -5,6 +5,7 @@ import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, CircleCheck } from "lucide-react";
 import { submitGuardianRequest, type GuardianRequestActionState } from "@/app/actions/guardian-request";
+import { CopyCodeButton } from "@/components/copy-code-button";
 import { rajshahiAreaLabels, rajshahiAreas } from "@/lib/areas";
 import { GUARDIAN_DRAFT_STORAGE_KEY, type GuardianDraftPayload } from "@/lib/guardian-requests/draft";
 
@@ -68,9 +69,12 @@ export function GuardianRequestForm({
         <span className="confirmation-mark"><CircleCheck size={30} aria-hidden="true" /></span>
         <h1 className="form-title" id="request-title">আপনার অনুরোধ জমা হয়েছে</h1>
         <p className="form-subtitle">আমাদের প্রতিনিধি আপনার দেওয়া নম্বরে যোগাযোগ করবেন। রেফারেন্স নম্বরটি সংরক্ষণ করে রাখুন।</p>
-        <div className="reference-box">
-          <span>আপনার নিরাপদ ট্র্যাকিং কোড</span>
-          <strong>{state.referenceCode}</strong>
+        <div className="reference-box flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span>আপনার সহজ টিউশন / ট্র্যাকিং কোড</span>
+            <strong className="font-mono tracking-wider tabular-nums">{state.referenceCode}</strong>
+          </div>
+          <CopyCodeButton code={state.referenceCode} />
         </div>
         <p className="help-text">এই কোড ও আপনার ফোন নম্বরের শেষ ৪টি সংখ্যা দিয়ে যেকোনো সময় অনুরোধের লাইভ অবস্থা দেখতে, সংশোধন করতে বা বাতিল করতে পারবেন।</p>
         <div className="form-actions" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
@@ -163,7 +167,7 @@ export function GuardianRequestForm({
           <div className="field-grid">
             <div className="field">
               <label htmlFor="guardianName">আপনার নাম <span className="optional">(ঐচ্ছিক)</span></label>
-              <input className="control" id="guardianName" name="guardianName" maxLength={100} autoComplete="name" defaultValue={formValue("guardianName")} placeholder="যে নামে সম্বোধন করব" />
+              <input className="control" id="guardianName" name="guardianName" lang="bn" maxLength={100} autoComplete="name" defaultValue={formValue("guardianName")} placeholder="যে নামে সম্বোধন করব" />
             </div>
             <div className="field">
               <label htmlFor="contactPhone">মোবাইল নম্বর <span aria-hidden="true">*</span></label>
@@ -183,7 +187,7 @@ export function GuardianRequestForm({
             </div>
             <div className="field field-full">
               <label htmlFor="subjects">যে বিষয়গুলো পড়াতে হবে <span aria-hidden="true">*</span></label>
-              <input className="control" id="subjects" value={subjectsText} onChange={(event) => setSubjectsText(event.target.value)} maxLength={500} placeholder="বিষয়ের নাম কমা দিয়ে লিখুন" required />
+              <input className="control" id="subjects" lang="bn" value={subjectsText} onChange={(event) => setSubjectsText(event.target.value)} maxLength={500} placeholder="বিষয়ের নাম কমা দিয়ে লিখুন" required />
               <p className="help-text">একাধিক বিষয় হলে কমা দিয়ে আলাদা করুন।</p>
             </div>
             <div className="field field-full">
@@ -195,7 +199,7 @@ export function GuardianRequestForm({
             </div>
             <div className="field field-full">
               <label htmlFor="exactAddress">বাসার সুনির্দিষ্ট ঠিকানা <span className="optional">(ঐচ্ছিক — গোপন থাকবে)</span></label>
-              <input className="control" id="exactAddress" name="exactAddress" maxLength={240} defaultValue={formValue("exactAddress")} placeholder="যেমন: বাসা নং ১২, রোড ৩, সেক্টর ২ (শুধু নির্বাচিত টিউটর দেখবেন)" />
+              <input className="control" id="exactAddress" name="exactAddress" lang="bn" maxLength={240} defaultValue={formValue("exactAddress")} placeholder="যেমন: বাসা নং ১২, রোড ৩, সেক্টর ২ (শুধু নির্বাচিত টিউটর দেখবেন)" />
             </div>
             <fieldset className="field field-full" style={{ border: 0, padding: 0, margin: 0 }}>
               <legend className="field-label">সুবিধার দিন <span aria-hidden="true">*</span></legend>
@@ -218,7 +222,7 @@ export function GuardianRequestForm({
             </div>
             <div className="field field-full">
               <label htmlFor="additionalNotes">অতিরিক্ত তথ্য <span className="optional">(ঐচ্ছিক)</span></label>
-              <textarea className="control" id="additionalNotes" name="additionalNotes" maxLength={1000} value={additionalNotes} onChange={(event) => setAdditionalNotes(event.target.value)} placeholder="টিউটর খোঁজার জন্য প্রয়োজনীয় অন্য কোনো তথ্য থাকলে লিখুন" />
+              <textarea className="control" id="additionalNotes" name="additionalNotes" lang="bn" inputMode="text" maxLength={1000} value={additionalNotes} onChange={(event) => setAdditionalNotes(event.target.value)} placeholder="টিউটর খোঁজার জন্য প্রয়োজনীয় অন্য কোনো তথ্য থাকলে লিখুন" />
             </div>
           </div>
           <div className="form-actions">

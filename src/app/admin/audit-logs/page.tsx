@@ -75,7 +75,7 @@ export default async function AdminAuditLogsPage({
         </div>
 
         <form method="GET" action="/admin/audit-logs" className="form-card" style={{ padding: 16, marginBottom: 20 }}>
-          <div className="field-grid" style={{ gridTemplateColumns: "2fr 1fr 1fr auto", alignItems: "end" }}>
+          <div className="filter-grid-4">
             <div className="field">
               <label htmlFor="audit-search">খুঁজুন (অ্যাডমিন ইমেইল, রিসোর্স আইডি, বিবরণ)</label>
               <input id="audit-search" className="control" name="q" defaultValue={search} placeholder="যেমন: UNLOCK বা admin@..." />

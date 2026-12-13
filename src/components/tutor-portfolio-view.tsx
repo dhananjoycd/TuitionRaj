@@ -41,9 +41,9 @@ export function TutorPortfolioView({ profile }: { profile: PublicTutorDto }) {
         </div>
 
         <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 p-6 text-white sm:p-8">
+          <div className="border-b border-slate-100 bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 p-4 text-white sm:p-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
+              <div className="flex min-w-0 flex-col items-start gap-4 min-[420px]:flex-row min-[420px]:items-center">
                 {profile.profilePhotoUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
@@ -57,13 +57,13 @@ export function TutorPortfolioView({ profile }: { profile: PublicTutorDto }) {
                   </div>
                 )}
 
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-100">
                       <BadgeCheck className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
                       ভেরিফাইড টিউটর
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-emerald-100">
+                    <span className="inline-flex items-center gap-1 break-all rounded-full bg-white/10 px-2.5 py-1 font-mono text-[11px] text-emerald-100">
                       tuitionraj.com/{profile.username}
                     </span>
                   </div>
@@ -269,7 +269,7 @@ export function TutorPortfolioView({ profile }: { profile: PublicTutorDto }) {
               </div>
               <Link
                 href={demoRequestHref}
-                className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-emerald-950 hover:bg-emerald-50"
+                className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-emerald-950 hover:bg-emerald-50 sm:w-auto"
               >
                 <CalendarCheck className="h-4 w-4" aria-hidden="true" />
                 Request Demo Class / ডেমো অনুরোধ

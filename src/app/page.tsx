@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Award,
   BadgeCheck,
   BriefcaseBusiness,
   Globe,
@@ -8,7 +9,6 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
-  Sparkles,
   WalletCards,
 } from "lucide-react";
 import { HowItWorksTabs } from "@/components/how-it-works-tabs";
@@ -53,7 +53,7 @@ export default async function HomePage() {
       <SiteHeader />
 
       <main>
-        {/* ২. Hero Section & Bengali AI Voice Box */}
+        {/* ২. Hero Section & Bengali Voice Box */}
         <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-emerald-50/70 via-white to-slate-50 pt-8 pb-12 sm:pt-14 sm:pb-16">
           <div
             aria-hidden="true"
@@ -99,7 +99,7 @@ export default async function HomePage() {
 
         {/* ৩. Trust Badges (মোবাইলে ২x২ গ্রিড) */}
         <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12" aria-label="আমাদের বিশেষত্ব">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 lg:grid-cols-4">
             {trustBadges.map((badge) => {
               const Icon = badge.icon;
               return (
@@ -201,7 +201,7 @@ export default async function HomePage() {
             <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
               <div className="max-w-2xl">
                 <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-emerald-100 backdrop-blur-xs">
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                  <Award className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
                   টিউটরদের জন্য বিশেষ সুবিধা
                 </div>
 
@@ -216,7 +216,7 @@ export default async function HomePage() {
                 <div className="mt-4 flex flex-wrap gap-3 text-xs font-semibold sm:text-sm">
                   <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-white">
                     <Globe className="h-4 w-4 text-emerald-300" aria-hidden="true" />
-                    <code className="font-mono text-emerald-200">tuitionraj.com/username</code>
+                    <code className="break-all font-mono text-emerald-200">tuitionraj.com/username</code>
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-white">
                     <BadgeCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />
@@ -254,7 +254,7 @@ export default async function HomePage() {
               <Link
                 key={area}
                 href={`/opportunities?area=${encodeURIComponent(area)}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-emerald-950 shadow-2xs transition-all hover:border-emerald-700 hover:bg-emerald-800 hover:text-white"
+                className="group inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-emerald-950 shadow-2xs transition-all hover:border-emerald-700 hover:bg-emerald-800 hover:text-white"
               >
                 <MapPin className="h-3.5 w-3.5 text-emerald-700 group-hover:text-white" aria-hidden="true" />
                 {rajshahiAreaLabels[area]}

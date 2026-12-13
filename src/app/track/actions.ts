@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { resolveClientIdentity } from "@/lib/client-ip";
+import { normalizeDigits, normalizeTuitionCode } from "@/lib/guardian-requests/code-format";
 import {
   cancelGuardianRequestByTracking,
   lookupGuardianRequestForTracking,
@@ -23,13 +24,16 @@ export type TrackActionState = {
 const lookupSchema = z.object({
   referenceCode: z
     .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^TR-[A-Z0-9-]{4,24}$/, "সঠিক ট্র্যাকিং কোড দিন (যেমন: TR-8492KP)।"),
+    .transform((val) => normalizeTuitionCode(val))
+    .pipe(
+      z
+        .string()
+        .regex(/^TR-[A-Z0-9-]{4,24}$/, "সঠিক টিউশন কোড দিন (যেমন: TR-482915 বা 482915)।"),
+    ),
   phoneLast4: z
     .string()
-    .trim()
-    .regex(/^\d{4}$/, "আপনার মোবাইল নম্বরের শেষ ৪টি সংখ্যা দিন।"),
+    .transform((val) => normalizeDigits(val).trim())
+    .pipe(z.string().regex(/^\d{4}$/, "আপনার মোবাইল নম্বরের শেষ ৪টি সংখ্যা দিন।")),
 });
 
 export async function lookupTrackedRequest(

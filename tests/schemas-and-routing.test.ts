@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildGuardianDraft } from "@/lib/guardian-requests/draft";
+import { normalizeDigits, normalizeTuitionCode } from "@/lib/guardian-requests/code-format";
 import { createRequestReference } from "@/lib/guardian-requests/reference";
 import { guardianRequestSchema } from "@/lib/guardian-requests/schema";
 import { tutorRegisterSchema, tutorUsernameSchema } from "@/lib/tutor/schema";
@@ -48,9 +49,16 @@ describe("Guardian request validation, reference codes & draft parsing", () => {
     expect(draft.suggestedBudget).toBe("৫০০০ টাকা");
   });
 
-  it("generates short safe tracking reference codes", () => {
+  it("generates human-readable 6-digit tracking reference codes and normalizes user inputs", () => {
     const code = createRequestReference();
-    expect(code).toMatch(/^TR-[2-9A-HJ-NP-Z]{6}$/);
+    expect(code).toMatch(/^TR-\d{6}$/);
+
+    expect(normalizeDigits("৪৮২৯১৫")).toBe("482915");
+    expect(normalizeTuitionCode("482915")).toBe("TR-482915");
+    expect(normalizeTuitionCode("tr 482915")).toBe("TR-482915");
+    expect(normalizeTuitionCode("tr482915")).toBe("TR-482915");
+    expect(normalizeTuitionCode("৪৮২৯১৫")).toBe("TR-482915");
+    expect(normalizeTuitionCode("TR-8492kp")).toBe("TR-8492KP");
   });
 });
 

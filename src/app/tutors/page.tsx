@@ -70,7 +70,7 @@ export default async function PublicTutorsDirectoryPage({
               name="q"
               defaultValue={searchKeyword}
               placeholder="নাম, বিশ্ববিদ্যালয় (RU/RUET/RMC) বা বিভাগ লিখে খুঁজুন…"
-              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-4 pl-10 text-sm focus:border-emerald-700 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pr-4 pl-10 text-base focus:border-emerald-700 focus:outline-none sm:text-sm"
             />
           </div>
           <button

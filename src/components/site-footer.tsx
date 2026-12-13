@@ -1,20 +1,7 @@
 import Link from "next/link";
-import { GraduationCap, Send } from "lucide-react";
+import { Globe, GraduationCap, Send } from "lucide-react";
 import { publicSupportLinks } from "@/lib/public-links";
 import { FloatingWhatsAppButton } from "@/components/floating-whatsapp";
-
-function FacebookIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className="h-4 w-4 shrink-0"
-      aria-hidden="true"
-    >
-      <path d="M13.5 22v-8.2h2.8l.4-3.2h-3.2V8.6c0-.9.3-1.6 1.6-1.6h1.7V4.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.3H7.3v3.2h2.8V22h3.4Z" />
-    </svg>
-  );
-}
 
 export function SiteFooter() {
   return (
@@ -62,9 +49,7 @@ export function SiteFooter() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:border-emerald-500 hover:bg-slate-800/80"
                 >
-                  <span className="text-emerald-400">
-                    <FacebookIcon />
-                  </span>
+                  <Globe className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                   ফেসবুক পেজ
                 </a>
               ) : (
@@ -72,9 +57,7 @@ export function SiteFooter() {
                   title="অফিশিয়াল ফেসবুক পেজ লিংক শীঘ্রই যুক্ত হবে"
                   className="inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-800/60 px-4 py-2.5 text-sm font-medium text-slate-400"
                 >
-                  <span className="text-emerald-500">
-                    <FacebookIcon />
-                  </span>
+                  <Globe className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
                   ফেসবুক পেজ
                 </span>
               )}

@@ -18,10 +18,11 @@
 @layer base {
   * { box-sizing: border-box; }
 
-  html { background: var(--canvas); scroll-behavior: smooth; }
+  html { background: var(--canvas); scroll-behavior: smooth; overflow-x: clip; }
 
   body {
     margin: 0;
+    overflow-x: clip;
     color: var(--ink);
     background: var(--canvas);
     font-family: var(--font-bengali), var(--font-bengali-fallback), "Hind Siliguri", "Noto Sans Bengali", "Nirmala UI", sans-serif;
@@ -151,9 +152,13 @@ textarea.control { min-height: 100px; resize: vertical; }
 .confirmation-mark { display: grid; width: 58px; height: 58px; place-items: center; margin-bottom: 14px; border-radius: 18px; background: #e9f3ee; color: var(--success); }
 .reference-box { margin: 20px 0; border: 1px dashed #a9c7b7; border-radius: 12px; padding: 14px; background: #f5faf6; }
 .reference-box span { display: block; color: var(--muted); font-size: 13px; }
-.reference-box strong { color: var(--forest); font-size: 21px; letter-spacing: .04em; }
+.reference-box strong { color: var(--forest); font-size: clamp(19px, 4vw, 22px); letter-spacing: .04em; overflow-wrap: anywhere; }
 .admin-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 24px; }
 .admin-account { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.filter-grid-2 { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: end; }
+.filter-grid-3 { display: grid; grid-template-columns: 2fr 1fr auto; gap: 14px; align-items: end; }
+.filter-grid-4 { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 14px; align-items: end; }
+.moderate-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
 .admin-request-list { display: grid; gap: 16px; }
 .admin-request-card { border: 1px solid var(--line); border-radius: 16px; padding: 22px; background: white; box-shadow: var(--shadow); }
 .request-card-heading { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
@@ -182,7 +187,8 @@ textarea.control { min-height: 100px; resize: vertical; }
   .hero-card { max-width: 560px; }
   .form-layout { grid-template-columns: 1fr; }
   .side-card { position: static; }
-  .admin-heading { flex-direction: column; }
+  .admin-heading { flex-direction: column; gap: 16px; }
+  .filter-grid-3, .filter-grid-4 { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 560px) {
@@ -200,16 +206,22 @@ textarea.control { min-height: 100px; resize: vertical; }
   .feature-grid { grid-template-columns: 1fr; }
   .cta-band, .footer-row { align-items: stretch; flex-direction: column; }
   .request-main { padding: 24px 0 52px; }
-  .field-grid { grid-template-columns: 1fr; }
+  .field-grid, .filter-grid-2, .moderate-grid { grid-template-columns: 1fr; }
   .field-full { grid-column: auto; }
   .form-actions { flex-direction: column-reverse; }
   .form-actions .button { width: 100%; }
   .summary-row { grid-template-columns: 1fr; gap: 2px; }
-  .admin-account { width: 100%; justify-content: space-between; }
+  .admin-account { width: 100%; justify-content: flex-start; }
+  .admin-request-card { padding: 16px; }
   .admin-request-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .request-card-heading { flex-direction: column; }
   .request-card-footer { align-items: stretch; flex-direction: column; }
   .request-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .request-actions .button, .request-actions form { width: 100%; }
   .request-actions form .button { width: 100%; }
+}
+
+@media (max-width: 420px) {
+  .admin-request-details { grid-template-columns: 1fr; }
+  .request-actions { grid-template-columns: 1fr; }
 }

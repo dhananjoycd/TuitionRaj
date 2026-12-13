@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Banknote, BookOpen, CalendarDays, CheckCircle2, Lock, MapPin, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Banknote, BookOpen, CalendarDays, CheckCircle2, Hash, Lock, MapPin, ShieldAlert } from "lucide-react";
 import { UserRole } from "@/generated/prisma/client";
 import { auth } from "@/auth";
 import { ApplyTuitionForm } from "@/app/opportunities/[id]/apply-form";
+import { CopyCodeButton } from "@/components/copy-code-button";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getAreaLabel } from "@/lib/areas";
@@ -99,15 +100,19 @@ export default async function OpportunityDetailPage({
           সব টিউশন তালিকায় ফিরুন
         </Link>
 
-        <article className="mt-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
+        <article className="mt-4 rounded-3xl border border-slate-200 bg-white p-4 shadow-xs sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
               {getAreaLabel(tuition.area)}
             </span>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              কোড: {tuition.referenceCode}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-mono text-xs font-bold tracking-wide text-slate-700 tabular-nums">
+                <Hash className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                টিউশন কোড: {tuition.referenceCode}
+              </span>
+              <CopyCodeButton code={tuition.referenceCode} label="কপি" compact />
+            </div>
           </div>
 
           <h1 className="mt-4 text-2xl font-bold text-emerald-950 sm:text-3xl">

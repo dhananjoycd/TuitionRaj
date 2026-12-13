@@ -89,7 +89,7 @@ export default async function TutorApplicationsPage({
                         {app.tuition.classLevel} · {app.tuition.areaLabel}
                       </h2>
                       <p className="text-xs text-slate-500">
-                        কোড: {app.tuition.referenceCode} · বিষয়: {app.tuition.subjects.join(", ")}
+                        টিউশন কোড: <span className="font-mono font-semibold text-slate-700 tabular-nums">{app.tuition.referenceCode}</span> · বিষয়: {app.tuition.subjects.join(", ")}
                       </p>
                     </div>
                     <div className="text-right text-xs text-slate-600">

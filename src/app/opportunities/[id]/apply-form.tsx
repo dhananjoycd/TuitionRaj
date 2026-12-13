@@ -13,7 +13,7 @@ function ApplyButton() {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60 cursor-pointer"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60 sm:w-auto cursor-pointer"
     >
       <Send className="h-4 w-4" aria-hidden="true" />
       {pending ? "আবেদন পাঠানো হচ্ছে…" : "নিশ্চিত করে আবেদন করুন"}
@@ -39,7 +39,7 @@ export function ApplyTuitionForm({
   }
 
   return (
-    <form action={formAction} className="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-5">
+    <form action={formAction} className="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 sm:p-5">
       <input type="hidden" name="guardianRequestId" value={guardianRequestId} />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -62,10 +62,11 @@ export function ApplyTuitionForm({
         <textarea
           id="coverNote"
           name="coverNote"
+          lang="bn"
           rows={3}
           maxLength={500}
           placeholder="পড়ানোর অভিজ্ঞতা বা কেন আপনি উপযুক্ত তা সংক্ষেপে লিখুন…"
-          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm"
+          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base sm:text-sm"
         />
       </div>
 

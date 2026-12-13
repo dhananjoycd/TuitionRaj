@@ -128,7 +128,7 @@ export default async function AdminPaymentsPage({
 
         <form method="GET" action="/admin/payments" className="form-card" style={{ padding: 16, marginBottom: 20 }}>
           <input type="hidden" name="status" value={activeStatus} />
-          <div className="field-grid" style={{ gridTemplateColumns: "1fr auto", alignItems: "end" }}>
+          <div className="filter-grid-2">
             <div className="field">
               <label htmlFor="pay-search">খুঁজুন (TrxID, প্রেরক নম্বর, ইমেইল বা ইউজারনেম)</label>
               <input id="pay-search" className="control" name="q" defaultValue={search} placeholder="যেমন: BJK7X92M1Q অথবা 017..." />

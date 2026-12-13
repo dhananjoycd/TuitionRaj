@@ -71,9 +71,9 @@ export function TutorRegisterForm() {
             maxLength={24}
             pattern="[a-z0-9-]+"
             placeholder="rahim-ruet"
-            className="w-full rounded-l-xl bg-transparent px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none"
+            className="min-w-0 flex-1 rounded-l-xl bg-transparent px-3.5 py-2.5 text-base text-slate-900 focus:outline-none sm:text-sm"
           />
-          <span className="shrink-0 border-l border-slate-200 bg-slate-50 px-3 py-2.5 font-mono text-xs text-slate-600">
+          <span className="shrink-0 border-l border-slate-200 bg-slate-50 px-2.5 py-2.5 font-mono text-[11px] text-slate-600 sm:px-3 sm:text-xs">
             .tuitionraj.com
           </span>
         </div>
