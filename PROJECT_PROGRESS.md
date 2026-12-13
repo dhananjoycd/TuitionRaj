@@ -7,6 +7,19 @@
 > assumptions alone.\
 > **Last updated:** 2026-12-14
 
+### 2026-12-14 — Fix deployment packaging for storage modules
+
+- **Phase:** 9 — Deployment reliability
+- **Status before:** Deploy build could not resolve `@/lib/storage/retention-cleanup` because `.gitignore` ignored the nested `src/lib/storage/` source directory.
+- **Status after:** `.gitignore` now ignores only the repository-root `/storage/` upload directory, allowing storage source modules to be included in version control and deployment.
+- **Implemented:** Anchored the private upload directory ignore rule to the repository root.
+- **Files changed:** `.gitignore`, `PROJECT_PROGRESS.md`.
+- **Tests/checks run:** `npm run typecheck` — passed; `git check-ignore` confirmed `storage/private-verification/test.pdf` remains ignored and `src/lib/storage/retention-cleanup.ts` is no longer ignored.
+- **Results:** TypeScript resolution passes with the storage source present.
+- **Security/privacy notes:** Root-level private uploads remain ignored; storage implementation code is now deployable.
+- **Known limitations/blockers:** The storage source files are currently untracked and must be included in the commit/deployment source snapshot.
+- **Next action:** Include `src/lib/storage/*.ts` in the deployment commit, then run the production build in CI.
+
 ------------------------------------------------------------------------
 
 ## 1. Project status

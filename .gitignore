@@ -10,4 +10,4 @@ coverage/
 .vercel/
 *.tsbuildinfo
 src/generated/prisma/
-storage/
+/storage/
